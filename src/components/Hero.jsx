@@ -1,86 +1,90 @@
-import React from 'react'
-import { useRouter } from '../router'
-import bgPattern from '../assets/backgorund.png'
-import nayowaHero from '../assets/nayowa 1.png'
-import hiasan2 from '../assets/hiasan2 2.png'
-import ScrollReveal from './ScrollReveal'
-
-const PF = { fontFamily: "'Playfair Display', Georgia, serif" }
-const INT = { fontFamily: "'Inter', system-ui, sans-serif" }
+import { NavLink } from '../router'
+import imgMaskotNayowa from '../assets/figma/9ebce5caa2f9029a.png'
+import imgFrame from '../assets/figma/fee8ff426832fc0d.svg'
+import imgDistantHills from '../assets/figma/339467bad0685cab.svg'
+import imgMiddleHills from '../assets/figma/1d561ef30225a9bc.svg'
+import imgShoreline from '../assets/figma/782cce78f182ec71.svg'
+import imgWater from '../assets/figma/8e2e3761a9dffa67.svg'
+import imgLeftSago from '../assets/figma/060c3ad87ec03a44.svg'
+import imgRightSago from '../assets/figma/4a4ecb38885ff223.svg'
 
 const Hero = () => {
-  const { navigate } = useRouter()
   return (
-  <section
-    id="home"
-    style={{
-      position: 'relative',
-      minHeight: '100vh',
-      overflow: 'hidden',
-      backgroundColor: '#FAF3E8',
-      backgroundImage: `url(${bgPattern})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    }}
-  >
-    {/* Awan dekorasi kiri atas */}
-    <img
-      src={hiasan2}
-      alt=""
-      className="cloud-animate"
-      style={{ position: 'absolute', top: '64px', left: 0, width: '550px', pointerEvents: 'none' }}
-    />
+    <section className="relative w-full bg-[#fafbf7] overflow-hidden figma-hero">
+      {/* Lanskap Papua berlapis */}
+      <div aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden">
+        <img alt="" src={imgFrame} className="absolute inset-0 size-full object-cover max-w-none" />
+        <div className="absolute inset-[41%_0_30%_0]">
+          <img alt="" src={imgDistantHills} className="absolute inset-0 size-full object-cover object-bottom max-w-none" />
+        </div>
+        <div className="absolute inset-[49.13%_0_29.11%_0]">
+          <img alt="" src={imgMiddleHills} className="absolute inset-0 size-full object-cover object-bottom max-w-none" />
+        </div>
+        <div className="absolute inset-[63.91%_0_30.13%_0]">
+          <img alt="" src={imgShoreline} className="absolute inset-0 size-full object-cover object-center max-w-none" />
+        </div>
+        <div className="absolute inset-[67.86%_0_0_0]">
+          <img alt="" src={imgWater} className="absolute inset-0 size-full object-cover object-top max-w-none" />
+        </div>
+        <div className="absolute left-0 bottom-0 w-[86px] lg:w-[96px] h-[190px] hidden sm:block">
+          <img alt="" src={imgLeftSago} className="block size-full object-contain object-left-bottom max-w-none" />
+        </div>
+        <div className="absolute right-0 bottom-0 w-[96px] lg:w-[110px] h-[225px] hidden sm:block">
+          <img alt="" src={imgRightSago} className="block size-full object-contain object-right-bottom max-w-none" />
+        </div>
+      </div>
 
-    {/* Content row */}
-    <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '0 4rem', display: 'flex', alignItems: 'center', minHeight: '100vh', paddingTop: '80px', gap: '2rem' }}>
-
-      {/* Kiri: teks */}
-      <div style={{ flex: 1.3, zIndex: 10 }}>
-        <ScrollReveal animation="reveal-left" delay={0.2}>
-          <h1 style={{ ...PF, fontSize: 'clamp(3rem, 5.5vw, 5rem)', fontWeight: 700, color: '#5C3D1E', lineHeight: 1.12, marginBottom: '1.5rem', width: '110%' }}>
-            Keunikan budaya batik di Tanah Papua
-          </h1>
-        </ScrollReveal>
-        <ScrollReveal animation="reveal-left" delay={0.4}>
-          <p style={{ ...INT, fontSize: '1.125rem', color: 'rgba(122,82,48,0.85)', lineHeight: 1.75, marginBottom: '2.5rem', maxWidth: '540px' }}>
-            Eksplorasi warisan budaya melalui teknologi Augmented Reality. Rasakan
-            tekstur dan filosofi setiap motif dari tanah Cendrawasih.
-          </p>
-        </ScrollReveal>
-        <ScrollReveal animation="reveal-up" delay={0.6}>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <button
-              onClick={() => navigate('/try-on')}
-              style={{ ...INT, backgroundColor: '#5C3D1E', color: '#FAF3E8', border: 'none', borderRadius: '9999px', padding: '0.875rem 2rem', fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer', transition: 'all 0.25s' }}
-              onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#3D2610'; e.currentTarget.style.transform = 'translateY(-2px)' }}
-              onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#5C3D1E'; e.currentTarget.style.transform = 'translateY(0)' }}
-            >
-              Coba Sekarang
-            </button> 
-            <button
-              id="pelajari-budaya-btn"
-              style={{ ...INT, backgroundColor: 'transparent', color: '#5C3D1E', border: '2px solid #5C3D1E', borderRadius: '9999px', padding: '0.875rem 2rem', fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer', transition: 'all 0.25s' }}
-              onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(92,61,30,0.08)'}
-              onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
-            >
-              Pelajari Budaya
-            </button>
+      {/* Konten Hero */}
+      <div className="figma-container figma-hero-grid relative z-10">
+        {/* Maskot Nayowa */}
+        <div className="figma-hero-mascot relative">
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <img
+              alt="Maskot Nayowa burung cenderawasih memegang tifa"
+              src={imgMaskotNayowa}
+              className="absolute h-full left-[-8.6%] top-0 w-[117.05%] max-w-none object-contain"
+            />
           </div>
-        </ScrollReveal>
-      </div>
+        </div>
 
-      {/* Kanan: maskot */}
-      <div style={{ flexShrink: 0, width: '650px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', marginRight: '-4rem' }}>
-        <ScrollReveal animation="reveal-right" delay={0.4}>
-          <img
-            src={nayowaHero}
-            alt="Maskot Nayowa"
-            style={{ width: '100%', maxHeight: '95vh', objectFit: 'contain', objectPosition: 'bottom' }}
-          />
-        </ScrollReveal>
+        {/* Pesan utama + Kartu CTA */}
+        <div className="figma-hero-text-col">
+          <div className="figma-hero-title pb-[16px]">
+            <h1 className="font-playfair font-black tracking-[-0.03em] leading-[1.04]">
+              <span className="block text-[#292b24] text-[42px] sm:text-[54px] lg:text-[62px] xl:text-[72px]">
+                Kenali cerita
+              </span>
+              <span className="block text-[#292b24] text-[42px] sm:text-[54px] lg:text-[62px] xl:text-[72px]">
+                di balik batik
+              </span>
+              <span className="block text-[#98452d] text-[58px] sm:text-[74px] lg:text-[86px] xl:text-[100px]">
+                Papua
+              </span>
+            </h1>
+          </div>
+
+          <div className="figma-hero-card bg-[#234b3cf7] rounded-[24px] px-[24px] sm:px-[30px] py-[24px] sm:py-[28px] figma-card-shadow flex flex-col gap-[24px] items-start">
+            <p className="text-[#fff4e3] text-[15px] sm:text-[17px] leading-[1.7] w-full">
+              Pilih motif yang kamu suka, lalu coba lewat kamera.
+            </p>
+            <div className="flex flex-wrap gap-[16px] sm:gap-[24px] items-center w-full">
+              <NavLink
+                to="/try-on"
+                className="btn-tactile bg-[#dcede0] hover:bg-[#cfe7d5] text-[#203b30] text-[15px] leading-[1.65] px-[24px] py-[14px] rounded-[13px] text-center whitespace-nowrap"
+              >
+                Coba AR
+              </NavLink>
+              <NavLink
+                to="/batik-collection"
+                className="btn-tactile bg-[#47745f] hover:bg-[#3d6653] text-white font-medium text-[16px] leading-[1.65] py-[13px] px-[24px] min-w-[180px] rounded-[13px] text-center whitespace-nowrap"
+              >
+                Lihat koleksi
+              </NavLink>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
   )
 }
 

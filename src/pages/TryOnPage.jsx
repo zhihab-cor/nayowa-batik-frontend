@@ -1,213 +1,396 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { NavLink, useRouter } from '../router'
-
-const PF  = { fontFamily: "'Playfair Display', Georgia, serif" }
-const INT = { fontFamily: "'Inter', system-ui, sans-serif" }
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useRouter } from '../router'
+import { TRYON_MOTIFS } from '../data/batikCatalog'
+import { useRetainedValue } from '../utils/useMotion'
+import { PresenceModal, PresenceSurface } from '../components/MotionUI'
+import Navbar from '../components/Navbar'
+import Footer from '../components/Footer'
+import imgOrnamenGeometrisNayowa from '../assets/figma/403437c3146a2f33.svg'
+import imgIndikatorNonaktif from '../assets/figma/24aad097b671e80f.svg'
+import imgBatasAreaKamera from '../assets/figma/8f607c606a8be181.svg'
+import imgIkonKamera from '../assets/figma/710190ccbd148b9e.svg'
+import imgKamera from '../assets/figma/a954b4335078371f.svg'
+import imgMotifTerpilih from '../assets/figma/85d624e9e06eadb8.svg'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const SEND_INTERVAL_MS = 500  // kirim frame setiap 500ms
+const MAX_SEND_WIDTH = 480
+const JPEG_QUALITY = 0.68
+const FRAME_PACING_MS = 16
+const UI_TELEMETRY_MS = 500
+const CONSOLE_LOG_MS = 1000
 
-// Daftar motif batik
-const BATIK_OPTIONS = [
-  { key: 'cendrawasih',  label: 'Cendrawasih',     emoji: '', color: '#C9A227', desc: 'Papua — Cendrawasih 2' },
-  { key: 'tifa',         label: 'Tifa & Honai',     emoji: '', color: '#8B5E3C', desc: 'Papua — Tifa Honai' },
-  { key: 'asmat',        label: 'Asmat',            emoji: '', color: '#D35400', desc: 'Papua — Motif Asmat' },
-  { key: 'komoro',       label: 'Komoro',           emoji: '', color: '#27AE60', desc: 'Papua — Motif Komoro' },
-]
-
-// ── Status badge ─────────────────────────────────────────────────────────────
-function StatusBadge({ status, detected, latency }) {
-  const configs = {
-    idle:       { color: '#888',     bg: 'rgba(136,136,136,0.12)', dot: '#888',     text: 'Siap' },
-    loading:    { color: '#C9A227',  bg: 'rgba(201,162,39,0.12)',  dot: '#C9A227',  text: 'Memuat model...' },
-    processing: { color: '#5B8DB8',  bg: 'rgba(91,141,184,0.12)', dot: '#5B8DB8',  text: 'Memproses...' },
-    detected:   { color: '#4CAF50',  bg: 'rgba(76,175,80,0.12)',  dot: '#4CAF50',  text: `Terdeteksi${latency ? ` · ${latency}ms` : ''}` },
-    no_person:  { color: '#FF9800',  bg: 'rgba(255,152,0,0.12)',  dot: '#FF9800',  text: 'Cari orang...' },
-    error:      { color: '#F44336',  bg: 'rgba(244,67,54,0.12)',  dot: '#F44336',  text: 'Error — cek backend' },
-    ready:      { color: '#4CAF50',  bg: 'rgba(76,175,80,0.12)',  dot: '#4CAF50',  text: 'Model siap' },
-  }
-  const c = configs[status] || configs.idle
-  return (
-    <div style={{
-      display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-      backgroundColor: c.bg,
-      border: `1px solid ${c.color}33`,
-      borderRadius: '9999px',
-      padding: '0.3rem 0.85rem',
-      ...INT, fontSize: '0.78rem', fontWeight: 600, color: c.color,
-    }}>
-      <span style={{
-        width: 7, height: 7, borderRadius: '50%',
-        backgroundColor: c.dot,
-        boxShadow: status === 'detected' || status === 'ready'
-          ? `0 0 6px ${c.dot}` : 'none',
-        animation: status === 'processing' || status === 'loading'
-          ? 'pulse-dot 1s ease-in-out infinite' : 'none',
-      }} />
-      {c.text}
-    </div>
-  )
+function canvasToJpegDataUrl(canvas, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('Gagal mengompresi frame canvas'))
+          return
+        }
+        const reader = new FileReader()
+        reader.onloadend = () => resolve({ dataUrl: reader.result, bytes: blob.size })
+        reader.onerror = () => reject(reader.error || new Error('Gagal membaca blob JPEG'))
+        reader.readAsDataURL(blob)
+      },
+      'image/jpeg',
+      quality
+    )
+  })
 }
 
-// ── Main Component ────────────────────────────────────────────────────────────
+async function drawDataUrlToCanvas(dataUrl, targetCanvas) {
+  const b64 = dataUrl.includes(',') ? dataUrl.split(',', 2)[1] : dataUrl
+  const binStr = atob(b64)
+  const len = binStr.length
+  const bytes = new Uint8Array(len)
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binStr.charCodeAt(i)
+  }
+  const blob = new Blob([bytes], { type: 'image/jpeg' })
+  const ctx = targetCanvas.getContext('2d')
+  if (!ctx) return
+
+  if (typeof createImageBitmap === 'function') {
+    const bitmap = await createImageBitmap(blob)
+    try {
+      if (targetCanvas.width !== bitmap.width || targetCanvas.height !== bitmap.height) {
+        targetCanvas.width = bitmap.width
+        targetCanvas.height = bitmap.height
+      }
+      ctx.drawImage(bitmap, 0, 0)
+    } finally {
+      bitmap.close()
+    }
+    return
+  }
+
+  const objUrl = URL.createObjectURL(blob)
+  try {
+    await new Promise((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => {
+        if (targetCanvas.width !== img.naturalWidth || targetCanvas.height !== img.naturalHeight) {
+          targetCanvas.width = img.naturalWidth
+          targetCanvas.height = img.naturalHeight
+        }
+        ctx.drawImage(img, 0, 0)
+        resolve()
+      }
+      img.onerror = reject
+      img.src = objUrl
+    })
+  } finally {
+    URL.revokeObjectURL(objUrl)
+  }
+}
+
 const TryOnPage = () => {
-  const { navigate }         = useRouter()
-  const videoRef             = useRef(null)
-  const canvasRef            = useRef(null)
-  const intervalRef          = useRef(null)
-  const streamRef            = useRef(null)
+  const { initialBatik, navigate } = useRouter()
+  const videoRef = useRef(null)
+  const canvasRef = useRef(null)
+  const resultCanvasRef = useRef(null)
+  const streamRef = useRef(null)
+  const loopTimerRef = useRef(null)
+  const abortRef = useRef(null)
+  const inFlightRef = useRef(false)
+  const validInitial = TRYON_MOTIFS.some((b) => b.tryOnKey === initialBatik)
+    ? initialBatik
+    : TRYON_MOTIFS[0].tryOnKey
+  const selectedBatikRef = useRef(validInitial)
+  const isMountedRef = useRef(true)
+  const lastStatusRef = useRef('idle')
+  const hasResultRef = useRef(false)
+  const lastUiUpdateRef = useRef(0)
+  const lastConsoleLogRef = useRef(0)
 
-  const [scrolled, setScrolled]         = useState(false)
-  const [cameraOn, setCameraOn]         = useState(false)
-  const [status, setStatus]             = useState('idle')
-  const [resultSrc, setResultSrc]       = useState(null)
-  const [selectedBatik, setSelectedBatik] = useState('cendrawasih')
-  const [latencyMs, setLatencyMs]       = useState(null)
-  const [modelStatus, setModelStatus]   = useState('unknown') // unknown/loading/ready/error
-  const [snapshotSrc, setSnapshotSrc]   = useState(null)
+  const [cameraOn, setCameraOn] = useState(false)
+  const [status, setStatus] = useState('idle')
+  const [hasResult, setHasResult] = useState(false)
+  const [selectedBatik, setSelectedBatik] = useState(validInitial)
+  const [latencyMs, setLatencyMs] = useState(null)
+  const [modelStatus, setModelStatus] = useState('unknown')
+  const [errorMessage, setErrorMessage] = useState(null)
+  const [snapshotSrc, setSnapshotSrc] = useState(null)
   const [showSnapshot, setShowSnapshot] = useState(false)
-  const [totalLatency, setTotalLatency] = useState(null)
+  const [downloaded, setDownloaded] = useState(false)
+  const [healthNonce, setHealthNonce] = useState(0)
 
-  // ── Scroll navbar effect ────────────────────────────────────────────────────
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40)
-    window.addEventListener('scroll', onScroll)
-    return () => window.removeEventListener('scroll', onScroll)
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [])
 
-  // ── Poll model status ───────────────────────────────────────────────────────
   useEffect(() => {
+    selectedBatikRef.current = selectedBatik
+  }, [selectedBatik])
+
+  useEffect(() => {
+    if (!showSnapshot) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setShowSnapshot(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showSnapshot])
+
+  useEffect(() => {
+    let cancelled = false
+    let timerId = null
     let tries = 0
+    const controller = new AbortController()
+
     const poll = async () => {
-      if (tries > 60) return  // stop after 5 min
+      if (cancelled || tries > 60) return
       tries++
       try {
-        const res = await fetch(`${API_URL}/api/health`)
+        const res = await fetch(`${API_URL}/api/health`, { signal: controller.signal })
         const data = await res.json()
+        if (cancelled) return
         if (data.status === 'ready') {
           setModelStatus('ready')
+          setErrorMessage(null)
+          lastStatusRef.current = 'ready'
           setStatus('ready')
         } else if (data.status === 'error') {
           setModelStatus('error')
+          setErrorMessage(data.error || 'Model AI gagal dimuat di server backend.')
+          lastStatusRef.current = 'error'
           setStatus('error')
         } else {
           setModelStatus('loading')
+          setErrorMessage(null)
+          lastStatusRef.current = 'loading'
           setStatus('loading')
-          setTimeout(poll, 5000)
+          timerId = setTimeout(poll, 5000)
         }
-      } catch {
+      } catch (err) {
+        if (cancelled || err?.name === 'AbortError') return
         setModelStatus('error')
+        setErrorMessage('Server backend belum merespons di http://localhost:8000. Pastikan backend sudah dijalankan.')
+        lastStatusRef.current = 'error'
         setStatus('error')
       }
     }
     poll()
-  }, [])
 
-  // ── Start Camera ────────────────────────────────────────────────────────────
+    return () => {
+      cancelled = true
+      if (timerId) clearTimeout(timerId)
+      controller.abort()
+    }
+  }, [healthNonce])
+
   const startCamera = useCallback(async () => {
+    setErrorMessage(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
       })
+      if (!isMountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
       streamRef.current = stream
       if (videoRef.current) {
         videoRef.current.srcObject = stream
         await videoRef.current.play()
       }
+      hasResultRef.current = false
+      setHasResult(false)
       setCameraOn(true)
-      setResultSrc(null)
-      setStatus(modelStatus === 'ready' ? 'processing' : 'loading')
-    } catch (e) {
-      console.error('Kamera error:', e)
+      const nextStatus = modelStatus === 'ready' ? 'processing' : 'loading'
+      lastStatusRef.current = nextStatus
+      setStatus(nextStatus)
+    } catch {
+      setErrorMessage('Akses kamera ditolak atau kamera tidak terdeteksi. Periksa izin browser lalu coba lagi.')
+      lastStatusRef.current = 'error'
       setStatus('error')
     }
   }, [modelStatus])
 
-  // ── Stop Camera ─────────────────────────────────────────────────────────────
   const stopCamera = useCallback(() => {
-    clearInterval(intervalRef.current)
+    if (loopTimerRef.current) {
+      clearTimeout(loopTimerRef.current)
+      loopTimerRef.current = null
+    }
+    if (abortRef.current) {
+      abortRef.current.abort()
+      abortRef.current = null
+    }
+    inFlightRef.current = false
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(t => t.stop())
+      streamRef.current.getTracks().forEach((t) => t.stop())
       streamRef.current = null
     }
     if (videoRef.current) videoRef.current.srcObject = null
+    if (resultCanvasRef.current) {
+      const rCtx = resultCanvasRef.current.getContext('2d')
+      if (rCtx) {
+        rCtx.clearRect(0, 0, resultCanvasRef.current.width, resultCanvasRef.current.height)
+      }
+    }
+    hasResultRef.current = false
+    setHasResult(false)
     setCameraOn(false)
-    setResultSrc(null)
-    setStatus('idle')
+    const fallbackStatus = modelStatus === 'ready' ? 'ready' : 'idle'
+    lastStatusRef.current = fallbackStatus
+    setStatus(fallbackStatus)
     setLatencyMs(null)
-    setTotalLatency(null)
+  }, [modelStatus])
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (loopTimerRef.current) clearTimeout(loopTimerRef.current)
+      if (abortRef.current) abortRef.current.abort()
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop())
+        streamRef.current = null
+      }
+    }
   }, [])
 
-  // ── Cleanup on unmount ──────────────────────────────────────────────────────
-  useEffect(() => () => { stopCamera() }, [stopCamera])
-
-  // ── Frame processing loop ───────────────────────────────────────────────────
+  // Frame loop zero re-render per frame + anti-pileup
   useEffect(() => {
     if (!cameraOn) return
-    let isMounted = true
-    let isProcessing = false
+    let active = true
 
     const processLoop = async () => {
-      if (!isMounted) return
-      
-      // Jika masih proses sebelumnya atau kamera belum siap, tunggu sebentar lalu cek lagi
-      if (isProcessing || !videoRef.current || !canvasRef.current || videoRef.current.readyState < 2) {
-        setTimeout(processLoop, 50)
+      if (!active) return
+
+      if (document.hidden) {
+        loopTimerRef.current = setTimeout(processLoop, 250)
         return
       }
 
-      isProcessing = true
-      const startTime = Date.now()
+      if (
+        inFlightRef.current ||
+        !videoRef.current ||
+        !canvasRef.current ||
+        videoRef.current.readyState < 2
+      ) {
+        loopTimerRef.current = setTimeout(processLoop, 50)
+        return
+      }
 
-      const video  = videoRef.current
-      const canvas = canvasRef.current
-      
-      // Kembalikan ke resolusi asli video agar hasil batik tajam & jernih
-      // Backend akan otomatis me-resize hanya untuk keperluan AI, lalu overlay di resolusi asli ini
-      canvas.width  = video.videoWidth || 640
-      canvas.height = video.videoHeight || 480
-      const ctx = canvas.getContext('2d')
-      ctx.drawImage(video, 0, 0)
-      
-      // Kompresi kualitas jpeg ke 0.8
-      const base64 = canvas.toDataURL('image/jpeg', 0.8)
+      inFlightRef.current = true
+      const controller = new AbortController()
+      abortRef.current = controller
+      const tFrame0 = performance.now()
 
-      setStatus('processing')
       try {
+        const video = videoRef.current
+        const canvas = canvasRef.current
+        const srcW = video.videoWidth || 640
+        const srcH = video.videoHeight || 480
+        const scale = srcW > MAX_SEND_WIDTH ? MAX_SEND_WIDTH / srcW : 1
+        const targetW = Math.max(1, Math.round(srcW * scale))
+        const targetH = Math.max(1, Math.round(srcH * scale))
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW
+          canvas.height = targetH
+        }
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(video, 0, 0, targetW, targetH)
+
+        const { dataUrl, bytes } = await canvasToJpegDataUrl(canvas, JPEG_QUALITY)
+        if (!active || controller.signal.aborted) return
+        const tCap = performance.now()
+
         const res = await fetch(`${API_URL}/api/process`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64, batik: selectedBatik }),
+          body: JSON.stringify({ image: dataUrl, batik: selectedBatikRef.current }),
+          signal: controller.signal,
         })
         if (!res.ok) {
           const err = await res.json().catch(() => ({}))
           throw new Error(err.detail || `HTTP ${res.status}`)
         }
         const data = await res.json()
-        if (isMounted) {
-          setResultSrc(data.result)
-          setLatencyMs(data.latency_ms)
-          setStatus(data.detected ? 'detected' : 'no_person')
-          setTotalLatency(Date.now() - startTime)
+        if (!active || controller.signal.aborted) return
+        const tNet = performance.now()
+
+        if (resultCanvasRef.current) {
+          await drawDataUrlToCanvas(data.result, resultCanvasRef.current)
+        }
+        if (!active || controller.signal.aborted) return
+        const tEnd = performance.now()
+
+        if (!hasResultRef.current) {
+          hasResultRef.current = true
+          setHasResult(true)
+        }
+
+        const nextStatus = data.detected ? 'detected' : 'no_person'
+        if (lastStatusRef.current !== nextStatus) {
+          lastStatusRef.current = nextStatus
+          setStatus(nextStatus)
+        }
+
+        const capMs = tCap - tFrame0
+        const netSrvMs = tNet - tCap
+        const srvMs = Number(data.latency_ms) || 0
+        const netMs = Math.max(0, netSrvMs - srvMs)
+        const renderMs = tEnd - tNet
+        const e2eMs = tEnd - tFrame0
+        const fps = e2eMs > 0 ? 1000 / e2eMs : 0
+        const payloadKB = bytes / 1024
+
+        const now = performance.now()
+        if (now - lastUiUpdateRef.current >= UI_TELEMETRY_MS) {
+          lastUiUpdateRef.current = now
+          setLatencyMs(srvMs)
+        }
+
+        if (now - lastConsoleLogRef.current >= CONSOLE_LOG_MS) {
+          lastConsoleLogRef.current = now
+          console.log(
+            `[VTO][FE-PERF] cap=${capMs.toFixed(1)}ms net=${netMs.toFixed(1)}ms srv=${srvMs.toFixed(1)}ms render=${renderMs.toFixed(1)}ms | e2e=${e2eMs.toFixed(1)}ms (${fps.toFixed(1)} FPS) | send=${payloadKB.toFixed(1)}KB (${targetW}x${targetH})`
+          )
         }
       } catch (e) {
-        console.error('Process error:', e)
-        if (isMounted) setStatus('error')
+        if (e?.name !== 'AbortError' && active) {
+          console.error('Process error:', e)
+          setErrorMessage('Koneksi ke server pemrosesan terputus sementara.')
+          if (lastStatusRef.current !== 'error') {
+            lastStatusRef.current = 'error'
+            setStatus('error')
+          }
+        }
       } finally {
-        isProcessing = false
-        // Jeda kecil (misal 50ms) sebelum memproses frame berikutnya (menghindari spam server)
-        if (isMounted) setTimeout(processLoop, 50)
+        inFlightRef.current = false
+        if (abortRef.current === controller) {
+          abortRef.current = null
+        }
+        if (active) {
+          loopTimerRef.current = setTimeout(processLoop, FRAME_PACING_MS)
+        }
       }
     }
 
     processLoop()
-    return () => { isMounted = false }
-  }, [cameraOn, selectedBatik])
+    return () => {
+      active = false
+      if (loopTimerRef.current) {
+        clearTimeout(loopTimerRef.current)
+        loopTimerRef.current = null
+      }
+      if (abortRef.current) {
+        abortRef.current.abort()
+        abortRef.current = null
+      }
+      inFlightRef.current = false
+    }
+  }, [cameraOn])
 
-  // ── Snapshot ────────────────────────────────────────────────────────────────
   const takeSnapshot = () => {
-    if (resultSrc) {
-      setSnapshotSrc(resultSrc)
+    if (hasResult && resultCanvasRef.current) {
+      setSnapshotSrc(resultCanvasRef.current.toDataURL('image/jpeg', 0.92))
+      setDownloaded(false)
       setShowSnapshot(true)
     }
   }
@@ -216,493 +399,404 @@ const TryOnPage = () => {
     if (!snapshotSrc) return
     const a = document.createElement('a')
     a.href = snapshotSrc
-    a.download = `batik-tryon-${selectedBatik}-${Date.now()}.jpg`
+    a.download = `nayowa-batik-${selectedBatik}-${Date.now()}.jpg`
     a.click()
+    setDownloaded(true)
+    setTimeout(() => setDownloaded(false), 1800)
   }
 
-  const selectedBatikInfo = BATIK_OPTIONS.find(b => b.key === selectedBatik) || BATIK_OPTIONS[0]
+  const selectedBatikInfo = TRYON_MOTIFS.find((b) => b.tryOnKey === selectedBatik) || TRYON_MOTIFS[0]
+  const retainedError = useRetainedValue(errorMessage, 210)
+  const retainedSnapshot = useRetainedValue(showSnapshot ? snapshotSrc : null, 210)
+
+  const cameraStatusLabel = !cameraOn
+    ? 'Kamera belum aktif'
+    : status === 'detected'
+      ? 'Tubuh terdeteksi'
+      : status === 'no_person'
+        ? 'Arahkan tubuh'
+        : status === 'error'
+          ? 'Perlu perhatian'
+          : 'Kamera aktif'
+
+  const cameraDotColor = !cameraOn
+    ? null
+    : status === 'detected'
+      ? '#6BCB77'
+      : status === 'error'
+        ? '#F07167'
+        : '#e6bc65'
+
+  const resultStatusLabel = !cameraOn
+    ? 'Menunggu kamera'
+    : hasResult
+      ? latencyMs
+        ? `Aktif · ${latencyMs} ms`
+        : 'Aktif'
+      : 'Memproses...'
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#0F0A05', color: '#FFF8F0' }}>
+    <div className="bg-[#fafbf7] flex flex-col items-start min-h-screen w-full text-[#292b24]">
+      <Navbar />
 
-      {/* ── INLINE STYLES ─────────────────────────────────────────────────── */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@400;500;600&display=swap');
-
-        @keyframes pulse-dot {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50%       { opacity: 0.5; transform: scale(0.8); }
-        }
-        @keyframes shimmer {
-          0%   { background-position: -200% 0; }
-          100% { background-position:  200% 0; }
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(12px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes scanline {
-          0%   { top: 0%; }
-          100% { top: 100%; }
-        }
-
-        .batik-sel-btn:hover { transform: translateY(-3px) !important; }
-        .batik-sel-btn.active { box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgba(201,162,39,0.3) !important; }
-
-        .tryon-video-panel {
-          position: relative;
-          background: #1A110A;
-          border-radius: 1.25rem;
-          overflow: hidden;
-          border: 1px solid rgba(201,162,39,0.15);
-          aspect-ratio: 4/3;
-          min-height: 320px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .tryon-result-panel {
-          position: relative;
-          background: #110D08;
-          border-radius: 1.25rem;
-          overflow: hidden;
-          border: 1px solid rgba(201,162,39,0.15);
-          aspect-ratio: 4/3;
-          min-height: 320px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .snapshot-overlay {
-          position: fixed; inset: 0; z-index: 200;
-          background: rgba(0,0,0,0.85);
-          display: flex; align-items: center; justify-content: center;
-          animation: fadeIn 0.2s ease;
-          backdrop-filter: blur(8px);
-        }
-      `}</style>
-
-      {/* ── NAVBAR ──────────────────────────────────────────────────────────── */}
-      <nav style={{
-        ...INT,
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50,
-        backgroundColor: scrolled ? 'rgba(15,10,5,0.97)' : 'rgba(15,10,5,0.88)',
-        backdropFilter: 'blur(16px)',
-        borderBottom: scrolled ? '1px solid rgba(201,162,39,0.2)' : '1px solid transparent',
-        transition: 'all 0.3s ease',
-      }}>
-        <div style={{
-          maxWidth: '1280px', margin: '0 auto', padding: '0 2rem',
-          height: '68px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}>
-          <NavLink to="/" style={{ ...PF, fontSize: '1.5rem', fontWeight: 700, color: '#FFF8F0', textDecoration: 'none' }}>
-            Nayowa
-          </NavLink>
-          <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
-            <NavLink to="/" style={{ ...INT, fontSize: '0.875rem', color: 'rgba(255,248,240,0.55)', textDecoration: 'none' }}>Home</NavLink>
-            <NavLink to="/batik-collection" style={{ ...INT, fontSize: '0.875rem', color: 'rgba(255,248,240,0.55)', textDecoration: 'none' }}>Koleksi</NavLink>
-            <span style={{ ...INT, fontSize: '0.875rem', color: '#C9A227', fontWeight: 600 }}>Virtual Try-On</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <StatusBadge status={status} detected={status === 'detected'} latency={latencyMs} />
+      {/* Pengantar virtual try-on */}
+      <section className="bg-[#fafbf7] relative w-full overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="absolute right-0 top-0 w-[150px] h-[144px] sm:w-[224px] sm:h-[215px] pointer-events-none opacity-75 sm:opacity-100 flex items-center justify-center [mask-image:radial-gradient(ellipse_at_top_right,black_45%,transparent_95%)]"
+        >
+          <div className="-scale-y-100 rotate-180 size-full">
+            <img alt="" className="block size-full max-w-none" src={imgOrnamenGeometrisNayowa} />
           </div>
         </div>
-      </nav>
+        <div className="figma-container figma-px pt-[32px] pb-[36px] md:pt-[40px] md:pb-[44px] flex flex-col gap-[8px] items-start relative z-10">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="font-medium text-[#28604b] text-[14px] leading-[1.5] hover:underline cursor-pointer"
+          >
+            ← Kembali
+          </button>
+          <h1 className="font-playfair font-semibold text-[#292b24] text-[38px] sm:text-[52px] lg:text-[64px] leading-[1.12]">
+            Coba Batik Papua
+          </h1>
+          <p className="text-[#6f5d4d] text-[15px] sm:text-[17px] leading-[1.5] max-w-[680px]">
+            Pilih motif, lalu nyalakan kamera untuk melihat tampilannya saat kamu pakai.
+          </p>
+        </div>
+      </section>
 
-      {/* ── HERO HEADER ─────────────────────────────────────────────────────── */}
-      <div style={{
-        paddingTop: '120px',
-        paddingBottom: '2.5rem',
-        textAlign: 'center',
-        background: 'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(201,162,39,0.08) 0%, transparent 70%)',
-      }}>
-        <p style={{ ...INT, fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.2em', color: '#C9A227', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
-          ✦ Teknologi AI · DensePose · Real-Time ✦
-        </p>
-        <h1 style={{ ...PF, fontSize: 'clamp(2.2rem, 5vw, 3.5rem)', fontWeight: 700, color: '#FFF8F0', lineHeight: 1.15, marginBottom: '1rem' }}>
-          Virtual Try-On<br />
-          <span style={{ color: '#C9A227' }}>Batik Papua</span>
-        </h1>
-        <p style={{ ...INT, fontSize: '1rem', color: 'rgba(255,248,240,0.55)', maxWidth: '500px', margin: '0 auto 1.5rem', lineHeight: 1.7 }}>
-          Izinkan kamera, pilih motif, dan lihat batik Papua menyesuaikan bentuk tubuhmu secara real-time menggunakan AI.
-        </p>
-      </div>
-
-      {/* ── MAIN CONTENT ────────────────────────────────────────────────────── */}
-      <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 2rem 6rem' }}>
-
-        {/* ── TOP ROW: Video + Result ─────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
-
-          {/* Camera Panel */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-              <span style={{ ...INT, fontSize: '0.8rem', fontWeight: 600, color: 'rgba(255,248,240,0.45)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                📷 Kamera Langsung
-              </span>
-            </div>
-            <div className="tryon-video-panel">
-              {/* Video element */}
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                style={{
-                  position: 'absolute', inset: 0,
-                  width: '100%', height: '100%',
-                  objectFit: 'cover',
-                  display: cameraOn ? 'block' : 'none',
-                  transform: 'scaleX(-1)', // mirror
-                }}
-              />
-              {/* Hidden canvas for frame capture */}
-              <canvas ref={canvasRef} style={{ display: 'none' }} />
-
-              {/* Placeholder when camera off */}
-              {!cameraOn && (
-                <div style={{ textAlign: 'center', padding: '2rem' }}>
-                  <div style={{ fontSize: '3.5rem', marginBottom: '1rem', opacity: 0.4 }}>📷</div>
-                  <p style={{ ...INT, fontSize: '0.9rem', color: 'rgba(255,248,240,0.35)' }}>
-                    Klik "Mulai Kamera" untuk memulai
-                  </p>
+      {/* Studio batik */}
+      <section className="bg-[#e7f1e8] w-full">
+        <div className="figma-container figma-px py-[28px] md:py-[36px] flex flex-col gap-[20px]">
+          <PresenceSurface open={Boolean(errorMessage)} className="w-full">
+            {retainedError && (
+              <div
+                role="alert"
+                className="bg-[#fff5f2] border border-[#d48169] rounded-[14px] px-[16px] py-[12px] flex flex-wrap items-center justify-between gap-3 text-[#292b24]"
+              >
+                <p className="text-[13px] leading-[1.5]">{retainedError}</p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorMessage(null)
+                      setHealthNonce((n) => n + 1)
+                      if (!cameraOn) startCamera()
+                    }}
+                    className="bg-[#28604b] text-white font-medium text-[12px] px-[12px] py-[6px] rounded-[8px] cursor-pointer"
+                  >
+                    Coba Lagi
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setErrorMessage(null)}
+                    className="text-[#6f5d4d] text-[12px] px-[8px] py-[6px] cursor-pointer hover:underline"
+                  >
+                    Tutup
+                  </button>
                 </div>
-              )}
+              </div>
+            )}
+          </PresenceSurface>
 
-              {/* Scanning line animation when active */}
-              {cameraOn && (
-                <div style={{
-                  position: 'absolute', left: 0, right: 0,
-                  height: '2px',
-                  background: 'linear-gradient(to right, transparent, rgba(201,162,39,0.6), transparent)',
-                  animation: 'scanline 3s linear infinite',
-                  pointerEvents: 'none',
-                }} />
-              )}
+          {/* Kamera dan hasil berdampingan */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-[20px] md:gap-[24px] w-full">
+            {/* Panel kamera */}
+            <div className="bg-white rounded-[24px] figma-card-shadow pt-[16px] pb-[14px] px-[16px] sm:px-[18px] flex flex-col gap-[12px]">
+              <div className="flex items-center justify-between gap-2 w-full">
+                <p className="font-medium text-[#203b30] text-[15px] leading-[1.5]">
+                  Pratinjau kamera
+                </p>
+                <div className="flex items-center gap-[7px] py-[4px] shrink-0">
+                  {!cameraOn ? (
+                    <img alt="" className="size-[7px] shrink-0" src={imgIndikatorNonaktif} />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="size-[7px] rounded-full shrink-0"
+                      style={{ backgroundColor: cameraDotColor }}
+                    />
+                  )}
+                  <span className="font-medium text-[#465e50] text-[12px] leading-[1.5] whitespace-nowrap">
+                    {cameraStatusLabel}
+                  </span>
+                </div>
+              </div>
 
-              {/* Corner brackets */}
-              {['top-left','top-right','bottom-left','bottom-right'].map(pos => {
-                const [v, h] = pos.split('-')
+              <div className="bg-[#18382d] h-[300px] sm:h-[380px] rounded-[16px] overflow-hidden relative flex flex-col items-center justify-center gap-[12px] px-4 text-center w-full">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={cameraOn ? 'w-full h-full object-cover [transform:scaleX(-1)]' : 'hidden'}
+                />
+                <canvas ref={canvasRef} className="hidden" />
+
+                {!cameraOn && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                    >
+                      <img
+                        alt=""
+                        className="w-[240px] sm:w-[310px] h-auto max-w-[85%]"
+                        src={imgBatasAreaKamera}
+                      />
+                    </div>
+                    <img alt="" className="size-[40px] relative z-10 shrink-0" src={imgIkonKamera} />
+                    <p className="font-playfair font-semibold text-[#fff8ea] text-[23px] sm:text-[27px] leading-[1.12] relative z-10">
+                      Kamera belum aktif
+                    </p>
+                    <p className="text-[#dce8dd] text-[13px] sm:text-[14px] leading-[1.5] relative z-10">
+                      Nyalakan kamera untuk mulai.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={startCamera}
+                      disabled={modelStatus === 'error'}
+                      className="btn-tactile bg-[#dcede0] hover:bg-[#cfe7d5] disabled:opacity-60 text-[#203b30] rounded-[13px] py-[11px] w-[204px] flex items-center justify-center gap-[8px] font-medium text-[14px] leading-[1.5] cursor-pointer relative z-10"
+                    >
+                      <img alt="" className="size-[18px] shrink-0" src={imgKamera} />
+                      <span>Aktifkan kamera</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 w-full min-h-[18px]">
+                {!cameraOn ? (
+                  <p className="text-[#465e50] text-[12px] leading-[1.5]">
+                    Kami baru meminta izin saat kamu klik tombol kamera.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-[#465e50] text-[12px] leading-[1.5]">
+                      {modelStatus === 'loading' ? 'Menyiapkan model AR...' : 'Kamera aktif dan terhubung.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={stopCamera}
+                      className="text-[#28604b] hover:underline font-medium text-[12px] leading-[1.5] cursor-pointer shrink-0"
+                    >
+                      Matikan kamera
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Panel hasil try-on */}
+            <div className="bg-white rounded-[24px] figma-card-shadow pt-[16px] pb-[14px] px-[16px] sm:px-[18px] flex flex-col gap-[12px]">
+              <div className="flex items-center justify-between h-[26px] gap-2 w-full">
+                <p className="font-medium text-[#203b30] text-[15px] leading-[1.5]">
+                  Hasil AR
+                </p>
+                <p className="font-medium text-[#465e50] text-[12px] leading-[1.5] text-right whitespace-nowrap">
+                  {resultStatusLabel}
+                </p>
+              </div>
+
+              <div className="bg-[#18382d] h-[300px] sm:h-[380px] rounded-[16px] overflow-hidden relative flex flex-col items-center justify-center gap-[10px] px-[24px] sm:px-[32px] text-center w-full">
+                <canvas
+                  ref={resultCanvasRef}
+                  className={cameraOn && hasResult ? 'w-full h-full object-contain [transform:scaleX(-1)]' : 'hidden'}
+                />
+                {!(cameraOn && hasResult) && (
+                  <>
+                    <p className="font-playfair font-semibold text-[#fff8ea] text-[23px] sm:text-[27px] leading-[1.12] w-full">
+                      Hasilnya akan muncul di sini
+                    </p>
+                    <p className="text-[#dce8dd] text-[13px] sm:text-[14px] leading-[1.5] w-full">
+                      Aktifkan kamera untuk melihat motif pilihanmu.
+                    </p>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 w-full min-h-[18px]">
+                <p className="text-[#465e50] text-[12px] leading-[1.5]">
+                  Pratinjau motif: {selectedBatikInfo.name}
+                </p>
+                {cameraOn && hasResult && (
+                  <button
+                    type="button"
+                    onClick={takeSnapshot}
+                    className="text-[#28604b] hover:underline font-medium text-[12px] leading-[1.5] cursor-pointer shrink-0"
+                  >
+                    Simpan foto
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Pemilih motif */}
+          <div className="bg-white rounded-[24px] figma-card-shadow p-[16px] sm:p-[20px] flex flex-col gap-[14px] w-full">
+            <h2 className="font-playfair font-semibold text-[#203b30] text-[26px] sm:text-[30px] leading-[1.12]">
+              Pilih motif
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[12px] w-full">
+              {TRYON_MOTIFS.map((motif) => {
+                const isSelected = motif.tryOnKey === selectedBatik
                 return (
-                  <div key={pos} style={{
-                    position: 'absolute',
-                    [v]: '12px', [h]: '12px',
-                    width: '20px', height: '20px',
-                    borderTop: v === 'top' ? '2px solid rgba(201,162,39,0.5)' : 'none',
-                    borderBottom: v === 'bottom' ? '2px solid rgba(201,162,39,0.5)' : 'none',
-                    borderLeft: h === 'left' ? '2px solid rgba(201,162,39,0.5)' : 'none',
-                    borderRight: h === 'right' ? '2px solid rgba(201,162,39,0.5)' : 'none',
-                  }} />
+                  <button
+                    key={motif.id}
+                    type="button"
+                    onClick={() => setSelectedBatik(motif.tryOnKey)}
+                    aria-pressed={isSelected}
+                    className={`min-h-[76px] rounded-[14px] px-[9px] py-[8px] figma-card-shadow-sm flex items-center gap-[10px] text-left cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-[#ddede0]'
+                        : 'bg-[#fafbf7] hover:bg-[#f1f5ee]'
+                    }`}
+                  >
+                    <div className="h-[52px] w-[62px] rounded-[8px] shrink-0 relative overflow-hidden">
+                      {motif.isAsmatCrop ? (
+                        <img
+                          alt={motif.name}
+                          className="absolute h-[174.55%] left-[-17.93%] max-w-none top-[-14.73%] w-[134.83%]"
+                          src={motif.img}
+                        />
+                      ) : (
+                        <img
+                          alt={motif.name}
+                          className="absolute inset-0 object-cover size-full"
+                          src={motif.img}
+                        />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0 flex flex-col gap-px leading-[1.5]">
+                      <span className="font-medium text-[#292b24] text-[15px] truncate">
+                        {motif.name}
+                      </span>
+                      <span className="text-[#6f5d4d] text-[11px] leading-[1.4]">
+                        {motif.tagline}
+                      </span>
+                    </div>
+                    {isSelected && (
+                      <img
+                        alt="Motif terpilih"
+                        className="size-[20px] shrink-0"
+                        src={imgMotifTerpilih}
+                      />
+                    )}
+                  </button>
                 )
               })}
             </div>
-          </div>
 
-          {/* Result Panel */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-              <span style={{ ...INT, fontSize: '0.8rem', fontWeight: 600, color: 'rgba(255,248,240,0.45)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                🦅 Hasil Try-On
-              </span>
-              {resultSrc && (
-                <button
-                  onClick={takeSnapshot}
-                  style={{
-                    ...INT, fontSize: '0.75rem', fontWeight: 600,
-                    padding: '0.3rem 0.85rem', borderRadius: '9999px',
-                    backgroundColor: 'rgba(201,162,39,0.15)',
-                    border: '1px solid rgba(201,162,39,0.35)',
-                    color: '#C9A227', cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(201,162,39,0.25)'}
-                  onMouseLeave={e => e.currentTarget.style.backgroundColor = 'rgba(201,162,39,0.15)'}
-                >
-                  📸 Snapshot
-                </button>
-              )}
-            </div>
-            <div className="tryon-result-panel">
-              {resultSrc ? (
-                <>
-                  <img
-                    src={resultSrc}
-                    alt="Hasil Try-On"
-                    style={{
-                      position: 'absolute', inset: 0,
-                      width: '100%', height: '100%',
-                      objectFit: 'cover',
-                      animation: 'fadeIn 0.15s ease',
-                      transform: 'scaleX(-1)',
-                    }}
-                  />
-                  {/* Batik label overlay */}
-                  <div style={{
-                    position: 'absolute', bottom: '12px', left: '12px',
-                    backgroundColor: 'rgba(15,10,5,0.75)',
-                    backdropFilter: 'blur(8px)',
-                    borderRadius: '9999px',
-                    padding: '0.3rem 0.85rem',
-                    border: '1px solid rgba(201,162,39,0.3)',
-                    ...INT, fontSize: '0.75rem', fontWeight: 600,
-                    color: '#C9A227',
-                  }}>
-                    {selectedBatikInfo.emoji} {selectedBatikInfo.label}
-                  </div>
-                </>
-              ) : (
-                <div style={{ textAlign: 'center', padding: '2rem' }}>
-                  {status === 'loading' ? (
-                    <>
-                      <div style={{
-                        width: '48px', height: '48px', borderRadius: '50%',
-                        border: '3px solid rgba(201,162,39,0.15)',
-                        borderTopColor: '#C9A227',
-                        margin: '0 auto 1rem',
-                        animation: 'spin 1s linear infinite',
-                      }} />
-                      <p style={{ ...INT, fontSize: '0.85rem', color: 'rgba(255,248,240,0.35)' }}>
-                        Memuat model AI...
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <div style={{ fontSize: '3rem', marginBottom: '1rem', opacity: 0.3 }}>🦅</div>
-                      <p style={{ ...INT, fontSize: '0.85rem', color: 'rgba(255,248,240,0.3)' }}>
-                        Hasil batik akan muncul di sini
-                      </p>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* ── CONTROLS ROW ─────────────────────────────────────────────────── */}
-        <div style={{
-          background: 'rgba(255,248,240,0.03)',
-          border: '1px solid rgba(201,162,39,0.1)',
-          borderRadius: '1.25rem',
-          padding: '1.5rem 2rem',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '1.5rem',
-          flexWrap: 'wrap',
-        }}>
-          {/* Camera buttons */}
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            {!cameraOn ? (
-              <button
-                id="start-camera-btn"
-                onClick={startCamera}
-                disabled={modelStatus === 'error'}
-                style={{
-                  ...INT, fontSize: '0.875rem', fontWeight: 600,
-                  padding: '0.75rem 1.75rem', borderRadius: '9999px',
-                  backgroundColor: modelStatus === 'error' ? 'rgba(92,61,30,0.3)' : '#C9A227',
-                  color: modelStatus === 'error' ? 'rgba(255,248,240,0.4)' : '#2D1A06',
-                  border: 'none', cursor: modelStatus === 'error' ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.25s ease',
-                  boxShadow: modelStatus !== 'error' ? '0 4px 20px rgba(201,162,39,0.3)' : 'none',
-                }}
-                onMouseEnter={e => { if (modelStatus !== 'error') { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 28px rgba(201,162,39,0.4)' } }}
-                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = modelStatus !== 'error' ? '0 4px 20px rgba(201,162,39,0.3)' : 'none' }}
-              >
-                ▶ Mulai Kamera
-              </button>
-            ) : (
-              <button
-                id="stop-camera-btn"
-                onClick={stopCamera}
-                style={{
-                  ...INT, fontSize: '0.875rem', fontWeight: 600,
-                  padding: '0.75rem 1.75rem', borderRadius: '9999px',
-                  backgroundColor: 'transparent',
-                  color: '#F44336',
-                  border: '1.5px solid rgba(244,67,54,0.5)',
-                  cursor: 'pointer',
-                  transition: 'all 0.25s ease',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'rgba(244,67,54,0.08)' }}
-                onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}
-              >
-                ■ Hentikan
-              </button>
-            )}
-            {resultSrc && (
-              <button
-                id="snapshot-btn"
-                onClick={takeSnapshot}
-                style={{
-                  ...INT, fontSize: '0.875rem', fontWeight: 600,
-                  padding: '0.75rem 1.75rem', borderRadius: '9999px',
-                  backgroundColor: 'transparent',
-                  color: '#FFF8F0',
-                  border: '1.5px solid rgba(255,248,240,0.2)',
-                  cursor: 'pointer',
-                  transition: 'all 0.25s ease',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,248,240,0.5)'; e.currentTarget.style.backgroundColor = 'rgba(255,248,240,0.05)' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,248,240,0.2)'; e.currentTarget.style.backgroundColor = 'transparent' }}
-              >
-                📸 Ambil Foto
-              </button>
-            )}
-          </div>
-
-          {/* Info */}
-          <div style={{ ...INT, fontSize: '0.78rem', color: 'rgba(255,248,240,0.35)', textAlign: 'right' }}>
-            <div>Diproses secara real-time</div>
-            {latencyMs && <div style={{ color: 'rgba(201,162,39,0.7)' }}>Latensi Server: {latencyMs}ms</div>}
-            {totalLatency && <div style={{ color: '#F39C12' }}>Latensi Total (E2E): {totalLatency}ms</div>}
-          </div>
-        </div>
-
-        {/* ── BATIK SELECTOR ───────────────────────────────────────────────── */}
-        <div style={{
-          background: 'rgba(255,248,240,0.02)',
-          border: '1px solid rgba(201,162,39,0.1)',
-          borderRadius: '1.25rem',
-          padding: '1.5rem 2rem',
-          marginBottom: '1.5rem',
-        }}>
-          <p style={{ ...INT, fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.15em', color: 'rgba(201,162,39,0.7)', textTransform: 'uppercase', marginBottom: '1.2rem' }}>
-            Pilih Motif Batik
-          </p>
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            {BATIK_OPTIONS.map(b => {
-              const isActive = selectedBatik === b.key
-              return (
-                <button
-                  key={b.key}
-                  id={`batik-btn-${b.key}`}
-                  className={`batik-sel-btn${isActive ? ' active' : ''}`}
-                  onClick={() => setSelectedBatik(b.key)}
-                  style={{
-                    '--accent': b.color,
-                    ...INT, fontSize: '0.82rem', fontWeight: isActive ? 600 : 500,
-                    padding: '0.6rem 1.2rem',
-                    borderRadius: '9999px',
-                    border: isActive ? `1.5px solid ${b.color}` : '1.5px solid rgba(255,248,240,0.1)',
-                    backgroundColor: isActive ? `${b.color}18` : 'transparent',
-                    color: isActive ? b.color : 'rgba(255,248,240,0.55)',
-                    cursor: 'pointer',
-                    transition: 'all 0.25s ease',
-                    display: 'flex', alignItems: 'center', gap: '0.4rem',
-                  }}
-                  onMouseEnter={e => { if (!isActive) { e.currentTarget.style.borderColor = b.color + '88'; e.currentTarget.style.color = b.color } }}
-                  onMouseLeave={e => { if (!isActive) { e.currentTarget.style.borderColor = 'rgba(255,248,240,0.1)'; e.currentTarget.style.color = 'rgba(255,248,240,0.55)' } }}
-                >
-                  <span>{b.emoji}</span>
-                  <span>{b.label}</span>
-                </button>
-              )
-            })}
-          </div>
-          {selectedBatikInfo && (
-            <p style={{ ...INT, fontSize: '0.78rem', color: 'rgba(255,248,240,0.3)', marginTop: '0.75rem' }}>
-              Dipilih: <span style={{ color: selectedBatikInfo.color }}>{selectedBatikInfo.desc}</span>
+            <p className="font-medium text-[#465e50] text-[12px] leading-[1.5]">
+              Motif terpilih: {selectedBatikInfo.name}
             </p>
-          )}
+          </div>
         </div>
+      </section>
 
-        {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem',
-        }}>
-          {[
-            {  title: 'Aktifkan Kamera', desc: 'Browser meminta izin kamera. Berdiri sekitar 1-2 meter dari layar.' },
-            {  title: 'AI Mendeteksi', desc: 'DensePose memetakan permukaan tubuhmu secara 3D setiap 0.5 detik.' },
-            {  title: 'Batik Diterapkan', desc: 'Tekstur batik di-wrap ke area baju dengan lighting & fabric grain realistis.' },
-          ].map((step, i) => (
-            <div key={i} style={{
-              background: 'rgba(255,248,240,0.02)',
-              border: '1px solid rgba(201,162,39,0.08)',
-              borderRadius: '1rem',
-              padding: '1.5rem',
-              textAlign: 'center',
-            }}>
-              <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{step.icon}</div>
-              <h3 style={{ ...PF, fontSize: '1rem', fontWeight: 700, color: '#FFF8F0', marginBottom: '0.5rem' }}>{step.title}</h3>
-              <p style={{ ...INT, fontSize: '0.8rem', color: 'rgba(255,248,240,0.4)', lineHeight: 1.65 }}>{step.desc}</p>
+      {/* Panduan mencoba */}
+      <section className="bg-[#fafbf7] w-full">
+        <div className="figma-container figma-px py-[40px] md:py-[50px] flex flex-col gap-[18px]">
+          <h2 className="font-playfair font-semibold text-[#292b24] text-[30px] md:text-[38px] leading-[1.12]">
+            Cara mencoba
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px] w-full">
+            <div className="bg-white rounded-[22px] figma-card-shadow px-[16px] py-[14px] flex flex-col gap-[4px]">
+              <p className="font-medium text-[#28604b] text-[12px] tracking-[1px] leading-[1.5]">
+                {'◇  01'}
+              </p>
+              <p className="font-medium text-[#292b24] text-[16px] leading-[1.5]">
+                Pilih motif
+              </p>
+              <p className="text-[#6f5d4d] text-[14px] leading-[1.5]">
+                Pilih motif batik yang ingin kamu coba.
+              </p>
             </div>
-          ))}
-        </div>
-
-        {/* ── BACK LINK ─────────────────────────────────────────────────────── */}
-        <div style={{ textAlign: 'center', marginTop: '3rem' }}>
-          <NavLink
-            to="/batik-collection"
-            style={{ ...INT, fontSize: '0.875rem', color: 'rgba(255,248,240,0.4)', textDecoration: 'none', transition: 'color 0.2s' }}
-            onMouseEnter={e => e.currentTarget.style.color = '#C9A227'}
-            onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,248,240,0.4)'}
-          >
-            ← Kembali ke Koleksi Batik
-          </NavLink>
-        </div>
-      </main>
-
-      {/* ── SNAPSHOT MODAL ──────────────────────────────────────────────────── */}
-      {showSnapshot && snapshotSrc && (
-        <div className="snapshot-overlay" onClick={() => setShowSnapshot(false)}>
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{
-              background: '#1A110A',
-              borderRadius: '1.25rem',
-              border: '1px solid rgba(201,162,39,0.25)',
-              padding: '1.5rem',
-              maxWidth: '500px',
-              width: '%',
-              boxShadow: '0 32px 80px rgba(0,0,0,0.6)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <span style={{ ...PF, fontSize: '1.1rem', fontWeight: 700, color: '#FFF8F0' }}>Snapshot Try-On</span>
-              <button onClick={() => setShowSnapshot(false)} style={{ background: 'none', border: 'none', color: 'rgba(255,248,240,0.5)', cursor: 'pointer', fontSize: '1.2rem' }}>✕</button>
+            <div className="bg-white rounded-[22px] figma-card-shadow px-[16px] py-[14px] flex flex-col gap-[4px]">
+              <p className="font-medium text-[#28604b] text-[12px] tracking-[1px] leading-[1.5]">
+                {'◇  02'}
+              </p>
+              <p className="font-medium text-[#292b24] text-[16px] leading-[1.5]">
+                Aktifkan kamera
+              </p>
+              <p className="text-[#6f5d4d] text-[14px] leading-[1.5]">
+                Klik Aktifkan kamera, lalu beri izin akses.
+              </p>
             </div>
-            <img
-              src={snapshotSrc}
-              alt="Snapshot"
-              style={{ width: '100%', borderRadius: '0.75rem', marginBottom: '1rem', transform: 'scaleX(-1)' }}
-            />
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <div className="bg-white rounded-[22px] figma-card-shadow px-[16px] py-[14px] flex flex-col gap-[4px]">
+              <p className="font-medium text-[#28604b] text-[12px] tracking-[1px] leading-[1.5]">
+                {'◇  03'}
+              </p>
+              <p className="font-medium text-[#292b24] text-[16px] leading-[1.5]">
+                Lihat hasilnya
+              </p>
+              <p className="text-[#6f5d4d] text-[14px] leading-[1.5]">
+                Berdiri di depan kamera di tempat yang terang.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Footer copyrightText="© 2026 Nayowa. Merayakan batik Papua." />
+
+      {/* Snapshot Modal */}
+      <PresenceModal
+        open={Boolean(showSnapshot && snapshotSrc)}
+        onClose={() => setShowSnapshot(false)}
+        ariaLabel="Pratinjau foto try-on"
+        panelStyle={{
+          backgroundColor: '#fafbf7',
+          border: '1px solid #d6e1d7',
+          borderRadius: '20px',
+          maxWidth: '520px',
+          width: '100%',
+          padding: '20px',
+          color: '#292b24',
+        }}
+      >
+        {retainedSnapshot && (
+          <div className="flex flex-col gap-[14px]">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-playfair font-semibold text-[22px] text-[#292b24]">
+                Foto {selectedBatikInfo.name}
+              </p>
               <button
-                onClick={downloadSnapshot}
-                style={{
-                  flex: 1, ...INT, fontSize: '0.875rem', fontWeight: 600,
-                  padding: '0.75rem', borderRadius: '9999px',
-                  backgroundColor: '#C9A227', color: '#2D1A06',
-                  border: 'none', cursor: 'pointer',
-                }}
+                type="button"
+                onClick={() => setShowSnapshot(false)}
+                className="text-[#6f5d4d] hover:text-[#292b24] text-[14px] font-medium cursor-pointer"
               >
-                ⬇ Download
+                Tutup
+              </button>
+            </div>
+            <div className="bg-[#18382d] rounded-[14px] overflow-hidden">
+              <img
+                src={retainedSnapshot}
+                alt={`Hasil try-on ${selectedBatikInfo.name}`}
+                className="w-full h-auto [transform:scaleX(-1)]"
+              />
+            </div>
+            <div className="flex items-center gap-[12px]">
+              <button
+                type="button"
+                onClick={downloadSnapshot}
+                className="flex-1 bg-[#28604b] hover:bg-[#1f4f3d] text-white font-medium text-[14px] py-[11px] rounded-[13px] cursor-pointer"
+              >
+                {downloaded ? 'Foto Tersimpan' : 'Unduh JPG'}
               </button>
               <button
+                type="button"
                 onClick={() => setShowSnapshot(false)}
-                style={{
-                  flex: 1, ...INT, fontSize: '0.875rem', fontWeight: 600,
-                  padding: '0.75rem', borderRadius: '9999px',
-                  backgroundColor: 'transparent', color: 'rgba(255,248,240,0.6)',
-                  border: '1.5px solid rgba(255,248,240,0.15)', cursor: 'pointer',
-                }}
+                className="flex-1 border border-[#d6e1d7] bg-white hover:bg-[#f1f5ee] text-[#292b24] font-medium text-[14px] py-[11px] rounded-[13px] cursor-pointer"
               >
                 Tutup
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
+        )}
+      </PresenceModal>
     </div>
   )
 }

@@ -1,4 +1,3 @@
-import React from 'react'
 import { RouterProvider, useRouter } from './router'
 import HomePage from './pages/HomePage'
 import BatikCollectionPage from './pages/BatikCollectionPage'
