@@ -1,14 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useRouter } from '../router'
 import { BATIK_CATALOG } from '../data/batikCatalog'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import MotifStoryModal from '../components/MotifStoryModal'
 import imgPengantarKoleksi from '../assets/figma/cbbfd00d6147254a.png'
 import imgPolaTepiKanan from '../assets/figma/a066eca13c36e95e.svg'
 import imgPolaTepiKiri from '../assets/figma/f9620a5c69f18030.svg'
 
 const BatikCollectionPage = () => {
   const { navigate } = useRouter()
+  const [storyMotifId, setStoryMotifId] = useState(null)
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
@@ -101,13 +103,20 @@ const BatikCollectionPage = () => {
                       </p>
                     </div>
 
-                    <div className="pt-[2px]">
+                    <div className="pt-[2px] flex flex-wrap items-center gap-[10px]">
                       <button
                         type="button"
                         onClick={() => navigate('/try-on', { batik: motif.tryOnKey })}
-                        className="btn-tactile bg-[#28604b] hover:bg-[#1f4f3d] text-[#fff8ea] font-medium text-[14px] leading-[1.55] px-[14px] py-[10px] rounded-[13px] w-[174px] text-center cursor-pointer"
+                        className="btn-tactile bg-[#28604b] hover:bg-[#1f4f3d] text-[#fff8ea] font-medium text-[14px] leading-[1.55] px-[14px] py-[10px] rounded-[13px] w-[156px] text-center cursor-pointer"
                       >
                         Coba motif
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStoryMotifId(motif.id)}
+                        className="btn-tactile bg-[#e7f1e8] hover:bg-[#d8eadb] text-[#203b30] font-medium text-[14px] leading-[1.55] px-[18px] py-[10px] rounded-[13px] text-center cursor-pointer"
+                      >
+                        Baca cerita
                       </button>
                     </div>
                   </div>
@@ -155,6 +164,13 @@ const BatikCollectionPage = () => {
       </main>
 
       <Footer copyrightText="© 2026 Nayowa. Merayakan batik Papua." />
+
+      <MotifStoryModal
+        motifId={storyMotifId}
+        onClose={() => setStoryMotifId(null)}
+        onSelectMotif={(id) => setStoryMotifId(id)}
+        onTryMotif={(tryOnKey) => navigate('/try-on', { batik: tryOnKey })}
+      />
     </div>
   )
 }
