@@ -1,61 +1,88 @@
-import React from 'react'
+import { NavLink, useRouter } from '../router'
 
-const PF  = { fontFamily: "'Playfair Display', Georgia, serif" }
-const INT = { fontFamily: "'Inter', system-ui, sans-serif" }
+const Footer = ({ copyrightText = '© 2026 Nayowa. Kenali batik Papua.' }) => {
+  const { page, navigate } = useRouter()
 
-const Footer = () => (
-  <footer style={{ ...INT, backgroundColor: '#FAF3E8', borderTop: '1px solid rgba(201,162,39,0.2)', padding: '3rem 0' }}>
-    <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2rem' }}>
+  const goSection = (sectionId) => (e) => {
+    e.preventDefault()
+    if (page === 'home') {
+      const el = document.getElementById(sectionId)
+      if (el) el.scrollIntoView({ behavior: 'smooth' })
+    } else {
+      navigate('/')
+      setTimeout(() => {
+        const el = document.getElementById(sectionId)
+        if (el) el.scrollIntoView({ behavior: 'smooth' })
+      }, 80)
+    }
+  }
 
-      {/* Logo + copyright */}
-      <div>
-        <p style={{ ...PF, fontSize: '1.5rem', fontWeight: 700, color: '#5C3D1E', marginBottom: '0.5rem' }}>Nayowa</p>
-        <p style={{ fontSize: '0.75rem', color: 'rgba(92,61,30,0.6)', lineHeight: 1.6, maxWidth: '200px' }}>
-          © 2024 Nayowa. Preserving the Spirit of Papua.
-        </p>
+  return (
+    <footer className="w-full bg-[#f1f5ee]">
+      <div className="figma-container figma-px pt-[56px] pb-[28px] flex flex-col gap-[36px] items-start">
+        <div className="bg-[#3b765d] h-[4px] w-[56px] shrink-0" />
+
+        <div className="w-full flex flex-col lg:flex-row lg:items-start lg:justify-between gap-[40px] xl:gap-[160px]">
+          <div className="flex flex-col gap-[14px] items-start w-full lg:max-w-[480px]">
+            <p className="font-playfair font-black text-[32px] leading-[1.2] tracking-[-0.64px] text-[#292b24]">
+              Nayowa
+            </p>
+            <p className="text-[15px] leading-[1.65] text-[#6f5d4d]">
+              Kenali cerita batik Papua dan coba motifnya lewat AR.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-[32px] lg:gap-[60px] w-full lg:max-w-[600px] leading-[1.65]">
+            <div className="flex flex-col gap-[10px] items-start">
+              <p className="text-[15px] text-[#292b24]">Jelajahi</p>
+              <NavLink to="/" className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Beranda
+              </NavLink>
+              <a href="#filosofi" onClick={goSection('filosofi')} className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Filosofi Nayowa
+              </a>
+              <NavLink to="/batik-collection" className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Koleksi Batik Papua
+              </NavLink>
+            </div>
+
+            <div className="flex flex-col gap-[10px] items-start">
+              <p className="text-[15px] text-[#292b24]">Pengalaman</p>
+              <NavLink to="/try-on" className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Coba AR
+              </NavLink>
+              <a href="#cara-mencoba" onClick={goSection('cara-mencoba')} className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Cara mencoba
+              </a>
+              <a href="#faq" onClick={goSection('faq')} className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Pertanyaan umum
+              </a>
+            </div>
+
+            <div className="flex flex-col gap-[10px] items-start">
+              <p className="text-[15px] text-[#292b24]">Tentang</p>
+              <a href="#cerita-papua" onClick={goSection('cerita-papua')} className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Budaya Papua
+              </a>
+              <a href="#motif" onClick={goSection('motif')} className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Makna motif
+              </a>
+              <a href="#filosofi" onClick={goSection('filosofi')} className="text-[13px] text-[#6f5d4d] hover:text-[#292b24] transition-colors">
+                Tentang Nayowa
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[#d6e1d7] h-px w-full" />
+
+        <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-[8px] font-medium text-[12px] tracking-[0.7px] leading-[1.5] text-[#6f5d4d]">
+          <p>{copyrightText}</p>
+          <p>Kenali motifnya, pahami ceritanya.</p>
+        </div>
       </div>
-
-      {/* Links */}
-      <div style={{ display: 'flex', gap: '3rem', flexWrap: 'wrap' }}>
-        {['History', 'Artisans', 'Privacy Policy', 'Cultural Credits'].map((label) => (
-          <a
-            key={label}
-            href={`#${label.toLowerCase().replace(' ', '-')}`}
-            id={`footer-${label.toLowerCase().replace(' ', '-')}`}
-            style={{ fontSize: '0.875rem', color: '#5C3D1E', textDecoration: 'underline', textUnderlineOffset: '4px', transition: 'opacity 0.2s' }}
-            onMouseEnter={e => e.currentTarget.style.opacity = '0.6'}
-            onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-          >
-            {label}
-          </a>
-        ))}
-      </div>
-
-      {/* Social icons */}
-      <div style={{ display: 'flex', gap: '0.75rem' }}>
-        {/* Globe */}
-        <button id="footer-globe-btn" aria-label="Website"
-          style={{ width: '40px', height: '40px', borderRadius: '50%', border: '1.5px solid rgba(92,61,30,0.4)', backgroundColor: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = '#5C3D1E'; e.currentTarget.style.backgroundColor = 'rgba(92,61,30,0.08)' }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(92,61,30,0.4)'; e.currentTarget.style.backgroundColor = 'transparent' }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5C3D1E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-          </svg>
-        </button>
-        {/* Mail */}
-        <button id="footer-email-btn" aria-label="Email"
-          style={{ width: '40px', height: '40px', borderRadius: '50%', border: '1.5px solid rgba(92,61,30,0.4)', backgroundColor: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = '#5C3D1E'; e.currentTarget.style.backgroundColor = 'rgba(92,61,30,0.08)' }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(92,61,30,0.4)'; e.currentTarget.style.backgroundColor = 'transparent' }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5C3D1E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </footer>
-)
+    </footer>
+  )
+}
 
 export default Footer

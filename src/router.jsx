@@ -1,11 +1,12 @@
-import React, { useState, useEffect, createContext, useContext } from 'react'
+import { useState, useEffect, createContext, useContext } from 'react'
 
-// Simple client-side router context
 const RouterContext = createContext({
   page: 'home',
+  initialBatik: 'cendrawasih',
   navigate: () => {},
 })
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useRouter = () => useContext(RouterContext)
 
 export const RouterProvider = ({ children }) => {
@@ -16,16 +17,34 @@ export const RouterProvider = ({ children }) => {
     return 'home'
   }
 
+  const getBatikFromQuery = () => {
+    const params = new URLSearchParams(window.location.search)
+    return params.get('motif') || 'cendrawasih'
+  }
+
   const [page, setPage] = useState(getPage)
+  const [initialBatik, setInitialBatik] = useState(getBatikFromQuery)
 
   useEffect(() => {
-    const onPopState = () => setPage(getPage())
+    const onPopState = () => {
+      setPage(getPage())
+      setInitialBatik(getBatikFromQuery())
+    }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  const navigate = (to) => {
-    window.history.pushState({}, '', to)
+  const navigate = (to, options = {}) => {
+    const motifParam = options.motif || options.batik
+    const targetUrl = motifParam && to.startsWith('/try-on')
+      ? `/try-on?motif=${encodeURIComponent(motifParam)}`
+      : to
+
+    window.history.pushState({}, '', targetUrl)
+    if (motifParam) {
+      setInitialBatik(motifParam)
+    }
+
     if (to.startsWith('/batik-collection')) {
       setPage('batik-collection')
     } else if (to.startsWith('/try-on')) {
@@ -33,22 +52,23 @@ export const RouterProvider = ({ children }) => {
     } else {
       setPage('home')
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    })
   }
 
   return (
-    <RouterContext.Provider value={{ page, navigate }}>
+    <RouterContext.Provider value={{ page, initialBatik, navigate }}>
       {children}
     </RouterContext.Provider>
   )
 }
 
-// Link component that works like React Router Link
-export const NavLink = ({ to, children, style, className, onMouseEnter, onMouseLeave }) => {
+export const NavLink = ({ to, children, style, className, onClick, onMouseEnter, onMouseLeave }) => {
   const { navigate } = useRouter()
 
   const handleClick = (e) => {
-    // Handle hash links (e.g. /#culture-hub)
+    if (onClick) onClick(e)
     if (to.includes('#') && !to.startsWith('/batik-collection')) {
       e.preventDefault()
       const hash = to.split('#')[1]
@@ -56,12 +76,11 @@ export const NavLink = ({ to, children, style, className, onMouseEnter, onMouseL
       if (el) {
         el.scrollIntoView({ behavior: 'smooth' })
       } else {
-        // Navigate home first, then scroll
         navigate('/')
         setTimeout(() => {
           const el2 = document.getElementById(hash)
           if (el2) el2.scrollIntoView({ behavior: 'smooth' })
-        }, 300)
+        }, 250)
       }
       return
     }

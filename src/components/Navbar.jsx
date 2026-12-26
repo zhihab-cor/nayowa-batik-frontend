@@ -1,77 +1,147 @@
-import React from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, useRouter } from '../router'
 
-const PF  = { fontFamily: "'Playfair Display', Georgia, serif" }
-const INT = { fontFamily: "'Inter', system-ui, sans-serif" }
-
 const Navbar = () => {
-  const { page } = useRouter()
+  const { page, navigate } = useRouter()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const isHome = page === 'home'
   const isCollection = page === 'batik-collection'
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
+
+  const handleNavFilosofi = (e) => {
+    e.preventDefault()
+    setMenuOpen(false)
+    if (isHome) {
+      const el = document.getElementById('filosofi')
+      if (el) el.scrollIntoView({ behavior: 'smooth' })
+    } else {
+      navigate('/')
+      setTimeout(() => {
+        const el = document.getElementById('filosofi')
+        if (el) el.scrollIntoView({ behavior: 'smooth' })
+      }, 80)
+    }
+  }
+
   return (
-    <nav style={{
-      ...INT,
-      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50,
-      backgroundColor: 'rgba(250,243,232,0.96)',
-      backdropFilter: 'blur(8px)',
-      borderBottom: '1px solid rgba(201,162,39,0.2)',
-    }}>
-      <div style={{
-        maxWidth: '1280px', margin: '0 auto',
-        padding: '0 2rem', height: '68px',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      }}>
-        {/* Logo */}
+    <header className="sticky top-0 z-50 w-full bg-[#fafbf7] border-b border-transparent">
+      <div className="figma-container figma-px h-[78px] flex items-center justify-between py-[16px]">
         <NavLink
           to="/"
-          style={{ ...PF, fontSize: '1.5rem', fontWeight: 700, color: '#5C3D1E', textDecoration: 'none' }}
+          onClick={() => setMenuOpen(false)}
+          className="font-playfair font-black text-[30px] leading-[1.2] tracking-[-0.6px] text-[#292b24] whitespace-nowrap shrink-0"
         >
           Nayowa
         </NavLink>
 
-        {/* Nav links */}
-        <div style={{ display: 'flex', gap: '2.5rem', alignItems: 'center' }}>
+        <nav aria-label="Navigasi utama" className="figma-nav-links">
           <NavLink
             to="/"
-            className={`nav-link ${!isCollection ? 'active' : ''}`}
-            style={{ ...INT, fontSize: '0.875rem', fontWeight: 500, color: !isCollection ? '#5C3D1E' : 'rgba(92,61,30,0.65)', textDecoration: 'none' }}
+            className={`px-[8px] py-[4px] text-[15px] leading-[1.65] whitespace-nowrap transition-colors ${
+              isHome
+                ? 'border-b-2 border-[#292b24] text-[#292b24]'
+                : 'text-[#6f5d4d] hover:text-[#292b24]'
+            }`}
           >
-            Home
+            Beranda
           </NavLink>
+          <a
+            href="#filosofi"
+            onClick={handleNavFilosofi}
+            className="px-[8px] py-[4px] text-[15px] leading-[1.65] text-[#6f5d4d] hover:text-[#292b24] whitespace-nowrap transition-colors"
+          >
+            Filosofi Nayowa
+          </a>
           <NavLink
             to="/batik-collection"
-            className={`nav-link ${isCollection ? 'active' : ''}`}
-            style={{ ...INT, fontSize: '0.875rem', fontWeight: 500, color: isCollection ? '#5C3D1E' : 'rgba(92,61,30,0.65)', textDecoration: 'none' }}
+            className={`px-[8px] py-[4px] text-[15px] leading-[1.65] whitespace-nowrap transition-colors ${
+              isCollection
+                ? 'border-b-2 border-[#292b24] text-[#292b24]'
+                : 'text-[#6f5d4d] hover:text-[#292b24]'
+            }`}
           >
-            Batik Collection
+            Koleksi Batik Papua
           </NavLink>
-          <NavLink
-            to="/#culture-hub"
-            className="nav-link"
-            style={{ ...INT, fontSize: '0.875rem', fontWeight: 500, color: 'rgba(92,61,30,0.65)', textDecoration: 'none' }}
-          >
-            Culture Hub
-          </NavLink>
-        </div>
+        </nav>
 
-        {/* Try AR */}
-        <button
-          id="try-ar-btn"
-          style={{
-            ...INT,
-            backgroundColor: '#5C3D1E', color: '#FAF3E8',
-            border: 'none', borderRadius: '9999px',
-            padding: '0.625rem 1.5rem',
-            fontSize: '0.875rem', fontWeight: 500,
-            cursor: 'pointer', transition: 'background 0.2s',
-          }}
-          onMouseEnter={e => e.currentTarget.style.backgroundColor = '#3D2610'}
-          onMouseLeave={e => e.currentTarget.style.backgroundColor = '#5C3D1E'}
+        <NavLink
+          to="/try-on"
+          className="figma-nav-cta btn-tactile bg-[#28604b] hover:bg-[#1f4f3d] text-white text-[15px] leading-[1.65] px-[24px] py-[14px] rounded-[13px] whitespace-nowrap shrink-0 flex items-center justify-center"
         >
-          Try AR
+          Coba AR
+        </NavLink>
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-label={menuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+          aria-expanded={menuOpen}
+          className="figma-nav-mobile-btn items-center gap-2 px-3 py-2 rounded-[10px] border border-[#d6e1d7] bg-white text-[#292b24] text-[14px] font-medium cursor-pointer"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            {menuOpen ? (
+              <>
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </>
+            ) : (
+              <>
+                <line x1="3" y1="7" x2="21" y2="7" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="17" x2="21" y2="17" />
+              </>
+            )}
+          </svg>
+          <span>{menuOpen ? 'Tutup' : 'Menu'}</span>
         </button>
       </div>
-    </nav>
+
+      {menuOpen && (
+        <div className="figma-mobile-drawer flex-col gap-2 px-[20px] pb-[20px] pt-[8px] border-t border-[#d6e1d7] bg-[#fafbf7] shadow-md">
+          <NavLink
+            to="/"
+            onClick={() => setMenuOpen(false)}
+            className={`py-[10px] px-[8px] text-[15px] rounded-[8px] ${
+              isHome ? 'font-semibold text-[#292b24] bg-[#e7f1e8]' : 'text-[#6f5d4d]'
+            }`}
+          >
+            Beranda
+          </NavLink>
+          <a
+            href="#filosofi"
+            onClick={handleNavFilosofi}
+            className="py-[10px] px-[8px] text-[15px] text-[#6f5d4d] rounded-[8px]"
+          >
+            Filosofi Nayowa
+          </a>
+          <NavLink
+            to="/batik-collection"
+            onClick={() => setMenuOpen(false)}
+            className={`py-[10px] px-[8px] text-[15px] rounded-[8px] ${
+              isCollection ? 'font-semibold text-[#292b24] bg-[#e7f1e8]' : 'text-[#6f5d4d]'
+            }`}
+          >
+            Koleksi Batik Papua
+          </NavLink>
+          <NavLink
+            to="/try-on"
+            onClick={() => setMenuOpen(false)}
+            className="mt-2 bg-[#28604b] text-white text-[15px] font-medium py-[12px] px-[20px] rounded-[13px] text-center"
+          >
+            Coba AR
+          </NavLink>
+        </div>
+      )}
+    </header>
   )
 }
 

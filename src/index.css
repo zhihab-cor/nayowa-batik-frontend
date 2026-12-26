@@ -1,151 +1,253 @@
 @import "tailwindcss";
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+:root {
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-manrope: 'Manrope', 'Inter', sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --figma-bg: #fafbf7;
+  --figma-sage: #f1f5ee;
+  --figma-mint: #e7f1e8;
+  --figma-card: #ffffff;
+  --figma-card-warm: #fffefc;
+  --figma-divider: #d6e1d7;
+  --figma-green: #28604b;
+  --figma-green-deep: #203b30;
+  --figma-green-hero: rgba(35, 75, 60, 0.97);
+  --figma-green-camera: #18382d;
+  --figma-green-bar: #3b765d;
+  --figma-mint-pill: #dcede0;
+  --figma-mint-btn: #d1e5d6;
+  --figma-rust: #98452d;
+  --figma-rust-light: #d48169;
+  --figma-ink: #292b24;
+  --figma-muted: #6f5d4d;
+  --figma-muted-green: #465e50;
 }
 
-html { scroll-behavior: smooth; }
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
 
 body {
-  background-color: #FAF3E8;
+  margin: 0;
+  background-color: var(--figma-bg);
+  color: var(--figma-ink);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #FAF3E8; }
-::-webkit-scrollbar-thumb { background: #A07850; border-radius: 3px; }
+.font-playfair {
+  font-family: var(--font-display);
+}
 
-/* Nav underline */
-.nav-link { position: relative; }
-.nav-link::after {
-  content: '';
+.font-manrope {
+  font-family: var(--font-manrope);
+}
+
+.font-inter {
+  font-family: var(--font-sans);
+}
+
+.figma-card-shadow {
+  box-shadow: 0px 10px 28px 0px rgba(32, 63, 49, 0.09), 0px 3px 8px 0px rgba(32, 63, 49, 0.06);
+}
+
+.figma-card-shadow-sm {
+  box-shadow: 0px 5px 14px 0px rgba(32, 63, 49, 0.09), 0px 2px 5px 0px rgba(32, 63, 49, 0.06);
+}
+
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--figma-green);
+  outline-offset: 2px;
+}
+
+.btn-tactile {
+  transition: transform 220ms var(--ease-enter),
+              opacity 200ms ease,
+              background-color 220ms ease,
+              border-color 220ms ease;
+}
+.btn-tactile:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==================== RESPONSIVE HELPERS ==================== */
+.figma-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.figma-px {
+  padding-left: 100px;
+  padding-right: 100px;
+}
+
+.figma-nav-links {
+  display: flex;
+  gap: 75px;
+  align-items: center;
+}
+
+.figma-nav-mobile-btn {
+  display: none;
+}
+
+.figma-mobile-drawer {
+  display: none;
+}
+
+/* Hero desktop (exact 1440px Figma canvas) */
+.figma-hero {
+  height: 790px;
+}
+.figma-hero-grid {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.figma-hero-mascot {
   position: absolute;
-  bottom: -4px; left: 0;
-  width: 0; height: 2px;
-  background: #5C3D1E;
-  transition: width 0.3s ease;
+  left: 80px;
+  top: 75px;
+  width: 530px;
+  height: 627.167px;
 }
-.nav-link.active::after,
-.nav-link:hover::after { width: 100%; }
-
-/* Card hover */
-.motif-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
-.motif-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(92,61,30,0.22); }
-.char-card  { transition: transform 0.3s ease, box-shadow 0.3s ease; }
-.char-card:hover  { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(92,61,30,0.12); }
-
-/* Float mascot */
-@keyframes float {
-  0%,100% { transform: translateY(0); }
-  50%      { transform: translateY(-12px); }
+.figma-hero-title {
+  position: absolute;
+  left: 710px;
+  top: 115px;
+  width: 640px;
 }
-@keyframes floatR {
-  0%,100% { transform: scaleX(-1) translateY(0); }
-  50%      { transform: scaleX(-1) translateY(-12px); }
-}
-.mascot-float       { animation: float  4s ease-in-out infinite; }
-.mascot-float-delay { animation: floatR 4s ease-in-out infinite 0.6s; }
-
-/* Cloud entrance and floating animations */
-@keyframes cloudEntrance {
-  0%   { opacity: 0; transform: translateX(-60px); }
-  100% { opacity: 0.85; transform: translateX(0); }
+.figma-hero-card {
+  position: absolute;
+  left: 710px;
+  top: 424px;
+  width: 640px;
 }
 
-@keyframes cloudFloat {
-  0%, 100% { transform: translate(0, 0); }
-  50%      { transform: translate(25px, -8px); }
-}
-
-.cloud-animate {
-  opacity: 0.85;
-  animation: 
-    cloudEntrance 1.5s ease-out,
-    cloudFloat 16s ease-in-out infinite 1.5s;
-}
-
-/* Blooming animations on scroll */
-@keyframes bloomEffect {
-  0%   { transform: scale(0) rotate(-25deg); opacity: 0; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
-}
-.bloom-hidden {
-  opacity: 0;
-  transform: scale(0) rotate(-25deg);
-}
-.bloom-animate {
-  animation: bloomEffect 3.5s ease-in-out forwards;
-}
-.bloom-animate-delay {
-  opacity: 0;
-  animation: bloomEffect 3.5s ease-in-out 0.8s forwards;
-}
-
-/* ===================== SCROLL REVEAL ANIMATIONS ===================== */
-.reveal-hidden {
-  opacity: 0;
-}
-
-@keyframes revealUp {
-  from { opacity: 0; transform: translateY(45px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-reveal-up {
-  opacity: 0;
-  animation-name: revealUp;
-  animation-duration: 0.9s;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation-fill-mode: forwards;
-}
-
-@keyframes revealLeft {
-  from { opacity: 0; transform: translateX(-45px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-.animate-reveal-left {
-  opacity: 0;
-  animation-name: revealLeft;
-  animation-duration: 0.9s;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation-fill-mode: forwards;
-}
-
-@keyframes revealRight {
-  from { opacity: 0; transform: translateX(45px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-.animate-reveal-right {
-  opacity: 0;
-  animation-name: revealRight;
-  animation-duration: 0.9s;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation-fill-mode: forwards;
-}
-
-@keyframes revealZoom {
-  from { opacity: 0; transform: scale(0.92); }
-  to   { opacity: 1; transform: scale(1); }
-}
-.animate-reveal-zoom {
-  opacity: 0;
-  animation-name: revealZoom;
-  animation-duration: 0.9s;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation-fill-mode: forwards;
-}
-
-/* ===================== BATIK COLLECTION RESPONSIVE ===================== */
-@media (max-width: 900px) {
-  #batik-collection [style*="grid-template-columns: repeat(3"] {
-    grid-template-columns: repeat(2, 1fr) !important;
+/* Small Laptop (1024px - 1359px) */
+@media (max-width: 1359px) {
+  .figma-px {
+    padding-left: 56px;
+    padding-right: 56px;
   }
-}
-@media (max-width: 560px) {
-  #batik-collection [style*="grid-template-columns"] {
-    grid-template-columns: 1fr !important;
+  .figma-nav-links {
+    gap: 44px;
+  }
+  .figma-hero {
+    height: auto;
+    min-height: 680px;
+    padding: 48px 56px 64px;
+  }
+  .figma-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 40px;
+    align-items: center;
+  }
+  .figma-hero-mascot,
+  .figma-hero-title,
+  .figma-hero-card {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+  }
+  .figma-hero-mascot {
+    height: 490px;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .figma-hero-text-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
 }
 
+/* Tablet (768px - 1023px) */
+@media (max-width: 1023px) {
+  .figma-px {
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+  .figma-nav-links {
+    gap: 26px;
+  }
+  .figma-hero {
+    min-height: 600px;
+    padding: 36px 36px 52px;
+  }
+  .figma-hero-grid {
+    gap: 28px;
+  }
+  .figma-hero-mascot {
+    height: 390px;
+    max-width: 340px;
+  }
+}
+
+/* Mobile (<= 767px) */
+@media (max-width: 767px) {
+  .figma-px {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .figma-nav-links,
+  .figma-nav-cta {
+    display: none !important;
+  }
+  .figma-nav-mobile-btn {
+    display: inline-flex;
+  }
+  .figma-mobile-drawer {
+    display: flex;
+  }
+  .figma-hero {
+    padding: 28px 20px 44px;
+    min-height: auto;
+  }
+  .figma-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .figma-hero-mascot {
+    height: 330px;
+    max-width: 300px;
+    margin: 0 auto;
+    order: 2;
+  }
+  .figma-hero-text-col {
+    order: 1;
+    gap: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,141 +1,154 @@
-import React, { useState, useEffect, useRef } from 'react'
-import hiasan1 from '../assets/hiasan1.png'
-import hiasan3 from '../assets/hiasan3.png'
-import cendrawasihIcon from '../assets/cendrawasih.png'
-import tifaIcon from '../assets/tifa.png'
-import nokenIcon from '../assets/noken.png'
-import mahkotaIcon from '../assets/mahkota.png'
-import screenMascot from '../assets/screen.png'
-import ScrollReveal from './ScrollReveal'
+import imgIlustrasiTarian from '../assets/figma/f61b55615628894d.png'
+import imgOrnamenCerita from '../assets/figma/9c005e5a9bdcc6e2.svg'
+import imgBurung from '../assets/figma/6693b07398f177ac.png'
+import imgTifa from '../assets/figma/4c3f1d706eee582d.png'
+import imgMaskotTengah from '../assets/figma/0e3d01b6b4af9cf2.png'
+import imgNoken from '../assets/figma/f71198b41524dcb1.png'
+import imgMahkota from '../assets/figma/7f228681cadf66ff.png'
 
-const PF = { fontFamily: "'Playfair Display', Georgia, serif" }
-const INT = { fontFamily: "'Inter', system-ui, sans-serif" }
-
-const cards = [
-  { id: 'char-cendrawasih', icon: cendrawasihIcon, title: 'BURUNG CENDRAWASIH', desc: 'Karakter utama sebagai burung endemik Papua, dijuluki sebagai "The Bird of Paradise".' },
-  { id: 'char-tifa', icon: tifaIcon, title: 'TIFA', desc: 'Irama pemersatu budaya, sebagai lambang kehormatan yang dijaga tinggi.' },
-  { id: 'char-noken', icon: nokenIcon, title: 'NOKEN', desc: 'Melambangkan tanggung jawab, amanah besar, dan identitas luhur yang dibawa ke mana pun.' },
-  { id: 'char-mahkota', icon: mahkotaIcon, title: 'MAHKOTA BULU', desc: 'Melambangkan jati diri yang kokoh, serta kebanggaan membawa kehormatan Papua ke dunia.' },
+const LEFT_SYMBOLS = [
+  {
+    title: 'Burung cendrawasih',
+    desc: 'Simbol keindahan alam dan kebanggaan Papua.',
+    img: imgBurung,
+    wClass: 'w-[38px] h-[54px]',
+  },
+  {
+    title: 'Tifa',
+    desc: 'Iramanya menyatukan dan menjadi tanda penghormatan.',
+    img: imgTifa,
+    wClass: 'w-[31px] h-[54px]',
+  },
 ]
- 
-const FilosofiSection = () => {
-  const [isVisible, setIsVisible] = useState(false)
-  const sectionRef = useRef(null)
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.15 }
-    )
-    if (sectionRef.current) observer.observe(sectionRef.current)
-    return () => observer.disconnect()
-  }, [])
+const RIGHT_SYMBOLS = [
+  {
+    title: 'Noken',
+    desc: 'Lambang tanggung jawab dan identitas.',
+    img: imgNoken,
+    wClass: 'w-[34px] h-[54px]',
+  },
+  {
+    title: 'Mahkota bulu',
+    desc: 'Lambang jati diri dan kebanggaan budaya.',
+    img: imgMahkota,
+    wClass: 'w-[44px] h-[39px]',
+  },
+]
+
+const FilosofiSection = () => {
+  const scrollToFilosofi = (e) => {
+    e.preventDefault()
+    const el = document.getElementById('filosofi')
+    if (el) el.scrollIntoView({ behavior: 'smooth' })
+  }
 
   return (
-    <section id="culture-hub" ref={sectionRef} style={{ backgroundColor: '#FFF8F4', padding: '6rem 0', position: 'relative', overflow: 'hidden' }}>
+    <>
+      {/* Cerita batik Papua */}
+      <section id="cerita-papua" className="relative w-full bg-[#f1f5ee] overflow-hidden">
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none">
+          <img alt="" src={imgOrnamenCerita} className="absolute inset-0 size-full object-cover max-w-none" />
+        </div>
 
-      {/* Dekorasi sudut kanan atas */}
-      <div className={isVisible ? 'bloom-animate' : 'bloom-hidden'} style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', transformOrigin: 'top right' }}>
-        <img src={hiasan3} alt="" style={{ width: '210px', pointerEvents: 'none', transform: 'rotate(180deg)', display: 'block' }} />
-      </div>
-
-      {/* Dekorasi sudut kiri bawah */}
-      <div className={isVisible ? 'bloom-animate' : 'bloom-hidden'} style={{ position: 'absolute', bottom: '1.5rem', left: '1.5rem', transformOrigin: 'bottom left' }}>
-        <img src={hiasan3} alt="" style={{ width: '210px', pointerEvents: 'none', display: 'block' }} />
-      </div>
-
-      <div style={{ maxWidth: '1150px', margin: '0 auto', padding: '0 2.5rem', position: 'relative', zIndex: 10 }}>
-
-        {/* ─── BAGIAN 1: Filosofi Nama ─── */}
-        <ScrollReveal animation="reveal-up">
-          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-            <h2 style={{ ...PF, fontSize: '2.8rem', fontWeight: 700, color: '#5C3D1E', marginBottom: '1rem' }}>
-              Filosofi Maskot Nayowa
-            </h2>
-            <div style={{ width: '80px', height: '2px', backgroundColor: '#5C3D1E', margin: '0 auto' }} />
+        <div className="figma-container figma-px py-[64px] lg:py-[88px] flex flex-col lg:flex-row items-center gap-[40px] xl:gap-[80px] relative z-10">
+          <div className="bg-[#fffefc] p-[20px] sm:p-[24px] rounded-[26px] figma-card-shadow flex flex-col gap-[14px] items-center w-full max-w-[520px] shrink-0">
+            <div className="relative w-full max-w-[410px] aspect-[410/401] overflow-hidden pointer-events-none">
+              <img
+                alt="Tari dan busana tradisional Papua"
+                src={imgIlustrasiTarian}
+                className="absolute h-[213.76%] left-[-264.84%] top-[-42.52%] w-[437.67%] max-w-none"
+              />
+            </div>
+            <p className="text-[13px] leading-[1.65] text-[#6f5d4d] text-center">
+              Tari dan busana tradisional Papua.
+            </p>
           </div>
-        </ScrollReveal>
 
-        {/* Card Filosofi */}
-        <ScrollReveal animation="reveal-up" delay={0.2}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '1rem', padding: '2.5rem 3rem', boxShadow: '0 4px 24px rgba(92,61,30,0.06)', marginBottom: '5rem', border: '1px solid rgba(217,201,168,0.3)', borderLeft: '4px solid #C9A227' }}>
-            <p style={{ ...INT, fontSize: '0.90rem', fontWeight: 700, color: '#C9A227', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '1rem' }}>
-              Filosofi Nama "Nayowa"
+          <div className="flex flex-col gap-[22px] items-start w-full lg:flex-1">
+            <h2 className="font-playfair font-semibold text-[#292b24] text-[30px] sm:text-[36px] lg:text-[42px] leading-[1.2] tracking-[-0.02em]">
+              Cerita Papua di balik motif batik
+            </h2>
+            <p className="text-[#6f5d4d] text-[15px] sm:text-[16px] leading-[1.65]">
+              Burung cenderawasih, alat musik tifa, dan ukiran Asmat menginspirasi motif batik Papua. Di Nayowa, kamu bisa kenali asal tiap motif dan mencobanya lewat Augmented Reality.
             </p>
-            <p style={{ ...INT, fontSize: '0.9rem', color: 'rgba(92,61,30,0.8)', lineHeight: 1.8 }}>
-              Nayowa diambil dari gabungan bahasa asli suku-suku Papua. "Nayak" dalam bahasa suku Dani artinya adalah
-              teman, sedangkan "Wow" dalam suku Asmat mengartikan sebuah seni, dan akhiran "Wa" adalah sapaan akrab suku Dani.
+            <a
+              href="#filosofi"
+              onClick={scrollToFilosofi}
+              className="font-medium text-[#28604b] text-[15px] leading-[1.65] hover:underline"
+            >
+              Kenali Nayowa →
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Filosofi Nayowa */}
+      <section id="filosofi" className="w-full bg-[#fafbf7]">
+        <div className="figma-container figma-px py-[64px] lg:py-[88px] flex flex-col gap-[40px] lg:gap-[48px]">
+          <div className="flex flex-col gap-[14px] items-center text-center w-full">
+            <p className="font-medium text-[#28604b] text-[12px] tracking-[0.7px] leading-[1.5]">
+              FILOSOFI NAYOWA
             </p>
-            <div style={{ display: 'inline-block', marginTop: '1.5rem', backgroundColor: '#F6EFE6', borderRadius: '0.5rem', padding: '0.75rem 1.5rem', border: '1px solid rgba(201,162,39,0.2)' }}>
-              <p style={{ ...INT, fontSize: '0.9rem', fontStyle: 'italic', fontWeight: 600, color: '#5C3D1E' }}>
-                Nayowa: "Teman dengan jiwa seni yang hangat"
-              </p>
+            <h2 className="font-playfair font-semibold text-[#292b24] text-[28px] sm:text-[34px] lg:text-[40px] leading-[1.2] tracking-[-0.02em]">
+              Kenali Nayowa, maskot batik Papua
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,450px)_auto_minmax(0,450px)] items-center justify-between gap-[24px] xl:gap-[32px] w-full">
+            <div className="flex flex-col gap-[20px] w-full">
+              {LEFT_SYMBOLS.map((item) => (
+                <div
+                  key={item.title}
+                  className="bg-[#fffefc] rounded-[22px] px-[22px] py-[24px] min-h-[132px] figma-card-shadow flex items-center gap-[18px]"
+                >
+                  <div className={`${item.wClass} relative shrink-0`}>
+                    <img alt={item.title} src={item.img} className="absolute inset-0 size-full object-cover" />
+                  </div>
+                  <div className="flex flex-col gap-[8px] flex-1 min-w-0">
+                    <h3 className="font-manrope font-bold text-[#292b24] text-[18px] leading-[1.2] tracking-[-0.01em]">
+                      {item.title}
+                    </h3>
+                    <p className="text-[#6f5d4d] text-[14px] leading-[1.65]">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="w-[210px] sm:w-[247px] h-[252px] sm:h-[296px] mx-auto relative overflow-hidden shrink-0">
+              <img
+                alt="Ilustrasi maskot Nayowa"
+                src={imgMaskotTengah}
+                className="absolute h-full left-[-11.74%] top-0 w-[119.68%] max-w-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-[20px] w-full">
+              {RIGHT_SYMBOLS.map((item) => (
+                <div
+                  key={item.title}
+                  className="bg-[#fffefc] rounded-[22px] px-[22px] py-[24px] min-h-[132px] figma-card-shadow flex items-center gap-[18px]"
+                >
+                  <div className={`${item.wClass} relative shrink-0`}>
+                    <img alt={item.title} src={item.img} className="absolute inset-0 size-full object-cover" />
+                  </div>
+                  <div className="flex flex-col gap-[8px] flex-1 min-w-0">
+                    <h3 className="font-manrope font-bold text-[#292b24] text-[18px] leading-[1.2] tracking-[-0.01em]">
+                      {item.title}
+                    </h3>
+                    <p className="text-[#6f5d4d] text-[14px] leading-[1.65]">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        </ScrollReveal>
-
-        {/* ─── BAGIAN 2: Filosofis Karakter ─── */}
-        <ScrollReveal animation="reveal-up">
-          <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-            <h2 style={{ ...PF, fontSize: '2.8rem', fontWeight: 700, color: '#5C3D1E' }}>
-              Filosofis Karakter Nayowa
-            </h2>
-          </div>
-        </ScrollReveal>
-
-        {/* Grid 2×2 */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '4rem' }}>
-          {cards.map((c, index) => (
-            <ScrollReveal key={c.id} animation="reveal-up" delay={0.2 * (index + 1)}>
-              <div
-                id={c.id}
-                className="char-card"
-                style={{ backgroundColor: '#F8F1E7', border: '1px solid rgba(217,201,168,0.5)', borderRadius: '1rem', padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.25rem', height: '100%' }}
-              >
-                <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <img src={c.icon} alt={c.title} style={{ width: '60px', height: '60px', objectFit: 'contain' }} />
-                </div>
-                <div>
-                  <p style={{ ...INT, fontSize: '10px', fontWeight: 700, color: '#5C3D1E', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>{c.title}</p>
-                  <p style={{ ...INT, fontSize: '0.8rem', color: 'rgba(122,82,48,0.8)', lineHeight: 1.6 }}>{c.desc}</p>
-                </div>
-              </div>
-            </ScrollReveal>
-          ))}
         </div>
-
-        {/* Ornamen hiasan1 */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '4rem' }}>
-          <div className={isVisible ? 'bloom-animate-delay' : 'bloom-hidden'} style={{ transformOrigin: 'center' }}>
-            <img src={hiasan1} alt="" style={{ width: '450px', opacity: 0.9, display: 'block' }} />
-          </div>
-        </div>
-
-        {/* Baris bawah: maskot + makna */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '3rem' }}>
-          {/* Mascot much larger */}
-          <ScrollReveal animation="reveal-left" delay={0.2} style={{ flexShrink: 0, width: '350px' }}>
-            <img src={screenMascot} alt="Maskot Nayowa" style={{ width: '100%', objectFit: 'contain' }} />
-          </ScrollReveal>
-
-          {/* Makna Keseluruhan Card */}
-          <ScrollReveal animation="reveal-right" delay={0.4} style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: '1rem', padding: '2.5rem', border: '1px solid rgba(217,201,168,0.3)', boxShadow: '0 4px 24px rgba(92,61,30,0.06)', transform: 'translateY(-40px)' }}>
-            <p style={{ ...INT, fontSize: '10px', fontWeight: 700, color: '#C9A227', letterSpacing: '0.14em', textTransform: 'uppercase', marginBottom: '1rem' }}>Makna Keseluruhan</p>
-            <p style={{ ...INT, fontSize: '0.9rem', color: '#5C3D1E', lineHeight: 1.8, fontWeight: 600 }}>
-              <strong>NAYOWA</strong> Adalah perwujudan dari Ksatria Budaya yang agung. Karakter ini merayakan
-              kekayaan adat, harmoni alam, dan identitas luhur tanah Papua yang dijaga penuh dengan rasa bangga
-              untuk diperkenalkan kepada dunia.
-            </p>
-          </ScrollReveal>
-        </div>
-
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
 
