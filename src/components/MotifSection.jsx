@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { NavLink, useRouter } from '../router'
 import { BATIK_CATALOG } from '../data/batikCatalog'
+import MotifStoryModal from './MotifStoryModal'
 
 const MotifSection = () => {
   const { navigate } = useRouter()
   const [selectedId, setSelectedId] = useState(BATIK_CATALOG[0].id)
+  const [storyMotifId, setStoryMotifId] = useState(null)
 
   const activeMotif = BATIK_CATALOG.find((m) => m.id === selectedId) || BATIK_CATALOG[0]
   const otherMotifs = BATIK_CATALOG.filter((m) => m.id !== activeMotif.id)
@@ -68,13 +70,22 @@ const MotifSection = () => {
                       {motif.homeDesc}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/try-on', { batik: motif.tryOnKey })}
-                    className="btn-tactile mt-auto bg-[#28604b] hover:bg-[#1f4f3d] text-[#fff8ea] font-medium text-[14px] leading-[1.55] px-[16px] py-[10px] rounded-[13px] w-full text-center cursor-pointer"
-                  >
-                    Coba motif
-                  </button>
+                  <div className="mt-auto grid grid-cols-2 gap-[8px] w-full pt-[4px]">
+                    <button
+                      type="button"
+                      onClick={() => setStoryMotifId(motif.id)}
+                      className="btn-tactile bg-[#e7f1e8] hover:bg-[#d8eadb] text-[#203b30] font-medium text-[13px] leading-[1.5] px-[10px] py-[10px] rounded-[13px] text-center cursor-pointer whitespace-nowrap"
+                    >
+                      Baca cerita
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/try-on', { batik: motif.tryOnKey })}
+                      className="btn-tactile bg-[#28604b] hover:bg-[#1f4f3d] text-[#fff8ea] font-medium text-[13px] leading-[1.5] px-[10px] py-[10px] rounded-[13px] text-center cursor-pointer whitespace-nowrap"
+                    >
+                      Coba motif
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
@@ -208,6 +219,12 @@ const MotifSection = () => {
           </div>
         </div>
       </section>
+      <MotifStoryModal
+        motifId={storyMotifId}
+        onClose={() => setStoryMotifId(null)}
+        onSelectMotif={(id) => setStoryMotifId(id)}
+        onTryMotif={(tryOnKey) => navigate('/try-on', { batik: tryOnKey })}
+      />
     </>
   )
 }
