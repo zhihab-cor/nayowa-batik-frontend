@@ -1,27 +1,132 @@
-# Nayowa VTO — Frontend Website
+# Nayowa Batik Papua — Frontend Website
 
-Antarmuka web interaktif untuk **Nayowa Batik Papua** dengan fitur *Real-Time Virtual Try-On* menggunakan React, Vite, dan Tailwind CSS.
+Antarmuka web interaktif **Nayowa Batik Papua** untuk pengenalan budaya & pariwisata Papua melalui cerita filosofi motif batik, buku dongeng interaktif 3D, katalog koleksi motif, serta fitur **Coba AR (*Real-Time Virtual Try-On*)** berbasis kamera.
 
-## Menjalankan Secara Lokal
+## Repositori Terkait (Sistem Lengkap)
 
-1. Install dependensi:
+Proyek **Nayowa Batik Papua** terdiri dari dua repositori publik yang saling terintegrasi:
+- **Frontend Website (Repositori ini):** https://github.com/zhihab-cor/nayowa-batik-frontend
+- **Backend API & AI Virtual Try-On (DensePose):** https://github.com/zhihab-cor/nayowa-batik-backend
+
+> **Catatan Database:** Aplikasi ini **tidak memerlukan instalasi database eksternal** (SQL/NoSQL). Seluruh data katalog, asal daerah, cerita rakyat, dan filosofi motif disimpan secara terstruktur di `src/data/batikCatalog.js`, sedangkan tekstur kain dan pemrosesan AI ditangani secara langsung oleh layanan Backend.
+
+---
+
+## Fitur Utama
+
+1. **Beranda & Filosofi Budaya Papua (`/`)** — Pengenalan cerita di balik motif batik Papua bersama maskot Nayowa serta pratinjau motif interaktif.
+2. **Buku Dongeng Motif 3D (*Baca Cerita*)** — Pop-up buku dongeng 3D beranimasi (mendukung *scroll* lembar kertas dan navigasi halaman) yang menyajikan kisah asal-usul motif di lembar kiri serta potongan kain berbingkai mading di lembar kanan.
+3. **Katalog Koleksi Batik Papua (`/batik-collection`)** — Arsip empat motif utama (*Cendrawasih*, *Tifa Honai*, *Asmat*, dan *Komoro*) yang terhubung langsung ke fitur AR.
+4. **Coba AR / *Real-Time Virtual Try-On* (`/try-on`)** — Mencoba motif batik Papua secara langsung melalui kamera perangkat (*WebRTC*) dengan pemetaan tubuh AI *DensePose*, pergantian motif instan, dan fitur **Unduh JPG**.
+
+---
+
+## Prasyarat Sistem
+
+- **Node.js** versi `18.x` atau lebih baru (disarankan `Node.js 20 LTS` / `22 LTS`)
+- **npm** versi `9.x` atau lebih baru
+- Browser modern dengan dukungan akses kamera/*WebRTC* (Google Chrome, Microsoft Edge, Firefox, atau Safari)
+- Layanan **Backend VTO** yang berjalan di `http://localhost:8000` (opsional untuk eksplorasi halaman katalog/buku cerita, **wajib** untuk pemrosesan kamera pada halaman **Coba AR**)
+
+---
+
+## Petunjuk Instalasi & Menjalankan Secara Lokal
+
+### Tahap 1 — Jalankan Backend Terlebih Dahulu (Untuk Fitur Coba AR)
+
+Ikuti petunjuk lengkap pada repositori backend, atau jalankan langkah ringkas berikut di terminal terpisah:
+
+```bash
+git clone https://github.com/zhihab-cor/nayowa-batik-backend.git
+cd nayowa-batik-backend
+
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+pip install --no-build-isolation 'git+https://github.com/facebookresearch/detectron2.git'
+
+./start.sh
+```
+Pastikan server backend aktif di `http://localhost:8000` (cek melalui `http://localhost:8000/api/health`).
+
+### Tahap 2 — Instalasi & Menjalankan Frontend Website
+
+1. **Clone repositori frontend:**
+   ```bash
+   git clone https://github.com/zhihab-cor/nayowa-batik-frontend.git
+   cd nayowa-batik-frontend
+   ```
+
+2. **Install seluruh dependensi paket:**
    ```bash
    npm install
    ```
 
-2. (Opsional) Salin `.env.example` menjadi `.env` jika backend berjalan di URL selain `http://localhost:8000`:
+3. **Konfigurasi *Environment Variable* (Opsional):**
+   Secara bawaan, frontend terhubung ke backend di `http://localhost:8000`. Jika backend berjalan pada alamat/port berbeda, salin berkas `.env.example` menjadi `.env` lalu sesuaikan nilainya:
    ```bash
    cp .env.example .env
    ```
+   Isi `.env`:
+   ```env
+   VITE_API_URL=http://localhost:8000
+   ```
 
-3. Jalankan server development:
+4. **Jalankan server *development*:**
    ```bash
    npm run dev
    ```
+   Buka browser dan akses **`http://localhost:5173/`**.
 
-4. Build untuk produksi:
+5. **Perintah Tambahan (Verifikasi Kualitas & Build Produksi):**
    ```bash
+   # Cek standar kode (ESLint)
+   npm run lint
+
+   # Build aset statis untuk produksi (output di folder dist/)
    npm run build
+
+   # Pratinjau hasil build produksi secara lokal
+   npm run preview
    ```
 
-> Pastikan **Backend VTO** sudah berjalan (default di `http://localhost:8000`) agar halaman Try-On dapat memproses kamera secara real-time.
+---
+
+## Struktur Direktori Utama
+
+```text
+nayowa-batik-frontend/
+├── index.html                      # Entry HTML & pemuatan Google Fonts
+├── package.json                    # Daftar dependensi & skrip npm
+├── vite.config.js                  # Konfigurasi Vite & Tailwind CSS v4
+├── .env.example                    # Contoh konfigurasi URL API Backend
+└── src/
+    ├── App.jsx                     # Komponen akar aplikasi
+    ├── router.jsx                  # Navigasi SPA (/, /batik-collection, /try-on)
+    ├── index.css                   # Desain sistem, utilitas responsif, & animasi 3D
+    ├── data/
+    │   └── batikCatalog.js         # Data katalog, cerita, & filosofi 4 motif Papua
+    ├── pages/
+    │   ├── HomePage.jsx            # Halaman utama (Beranda)
+    │   ├── BatikCollectionPage.jsx # Halaman katalog koleksi batik
+    │   └── TryOnPage.jsx           # Halaman Coba AR (Real-Time Virtual Try-On)
+    └── components/
+        ├── Hero.jsx                # Bagian pembuka & maskot Nayowa
+        ├── FilosofiSection.jsx     # Bagian edukasi filosofi Nayowa
+        ├── MotifSection.jsx        # Kartu 4 motif & pratinjau AR
+        ├── MotifStoryModal.jsx     # Buku dongeng interaktif 3D cerita motif
+        ├── Navbar.jsx              # Navigasi utama (desktop & mobile)
+        └── Footer.jsx              # Bagian kaki halaman
+```
+
+---
+
+## Lisensi & Kredit Komponen Pihak Ketiga
+
+Seluruh pustaka (*library*), *framework*, dan fon pihak ketiga yang digunakan dalam proyek ini mematuhi lisensi *open-source* masing-masing:
+
+- **[React](https://react.dev/) & [React DOM](https://react.dev/)** — Lisensi MIT
+- **[React Router DOM](https://reactrouter.com/)** — Lisensi MIT
+- **[Vite](https://vite.dev/)** — Lisensi MIT
+- **[Tailwind CSS](https://tailwindcss.com/)** — Lisensi MIT
+- **Tipografi ([Playfair Display](https://fonts.google.com/specimen/Playfair+Display), [Manrope](https://fonts.google.com/specimen/Manrope), [Inter](https://fonts.google.com/specimen/Inter), [Caveat](https://fonts.google.com/specimen/Caveat))** — *SIL Open Font License 1.1* melalui Google Fonts
