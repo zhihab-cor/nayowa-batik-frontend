@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { NavLink, useRouter } from '../router'
 
 const Navbar = () => {
-  const { page, navigate } = useRouter()
+  const { page, openStoryBook } = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
 
   const isHome = page === 'home'
@@ -17,19 +17,10 @@ const Navbar = () => {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [menuOpen])
 
-  const handleNavFilosofi = (e) => {
+  const handleOpenBook = (e) => {
     e.preventDefault()
     setMenuOpen(false)
-    if (isHome) {
-      const el = document.getElementById('filosofi')
-      if (el) el.scrollIntoView({ behavior: 'smooth' })
-    } else {
-      navigate('/')
-      setTimeout(() => {
-        const el = document.getElementById('filosofi')
-        if (el) el.scrollIntoView({ behavior: 'smooth' })
-      }, 80)
-    }
+    openStoryBook('cendrawasih')
   }
 
   return (
@@ -54,13 +45,13 @@ const Navbar = () => {
           >
             Beranda
           </NavLink>
-          <a
-            href="#filosofi"
-            onClick={handleNavFilosofi}
-            className="px-[8px] py-[4px] text-[15px] leading-[1.65] text-[#6f5d4d] hover:text-[#292b24] whitespace-nowrap transition-colors"
+          <button
+            type="button"
+            onClick={handleOpenBook}
+            className="px-[8px] py-[4px] text-[15px] leading-[1.65] text-[#6f5d4d] hover:text-[#292b24] whitespace-nowrap transition-colors cursor-pointer bg-transparent border-0"
           >
-            Filosofi Nayowa
-          </a>
+            3D Filosofi Batik
+          </button>
           <NavLink
             to="/batik-collection"
             className={`px-[8px] py-[4px] text-[15px] leading-[1.65] whitespace-nowrap transition-colors ${
@@ -116,13 +107,13 @@ const Navbar = () => {
           >
             Beranda
           </NavLink>
-          <a
-            href="#filosofi"
-            onClick={handleNavFilosofi}
-            className="py-[10px] px-[8px] text-[15px] text-[#6f5d4d] rounded-[8px]"
+          <button
+            type="button"
+            onClick={handleOpenBook}
+            className="py-[10px] px-[8px] text-[15px] text-[#6f5d4d] rounded-[8px] text-left cursor-pointer bg-transparent border-0"
           >
-            Filosofi Nayowa
-          </a>
+            3D Filosofi Batik
+          </button>
           <NavLink
             to="/batik-collection"
             onClick={() => setMenuOpen(false)}

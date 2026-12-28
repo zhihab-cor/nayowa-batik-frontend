@@ -1,7 +1,7 @@
 import Navbar from '../components/Navbar'
 import Hero from '../components/Hero'
-import FilosofiSection from '../components/FilosofiSection'
-import MotifSection from '../components/MotifSection'
+import { CeritaPapuaSection, FilosofiNayowaSection } from '../components/FilosofiSection'
+import { MotifGridSection, DemoARSection } from '../components/MotifSection'
 import CTASection from '../components/CTASection'
 import Footer from '../components/Footer'
 
@@ -11,8 +11,10 @@ const HomePage = () => {
       <Navbar />
       <main className="flex-1 w-full">
         <Hero />
-        <FilosofiSection />
-        <MotifSection />
+        <CeritaPapuaSection />
+        <DemoARSection />
+        <MotifGridSection />
+        <FilosofiNayowaSection />
         <CTASection />
       </main>
       <Footer copyrightText="© 2026 Nayowa. Kenali batik Papua." />

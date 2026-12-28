@@ -4,6 +4,9 @@ const RouterContext = createContext({
   page: 'home',
   initialBatik: 'cendrawasih',
   navigate: () => {},
+  storyMotifId: null,
+  openStoryBook: () => {},
+  closeStoryBook: () => {},
 })
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -24,6 +27,15 @@ export const RouterProvider = ({ children }) => {
 
   const [page, setPage] = useState(getPage)
   const [initialBatik, setInitialBatik] = useState(getBatikFromQuery)
+  const [storyMotifId, setStoryMotifId] = useState(null)
+
+  const openStoryBook = (motifId = 'cendrawasih') => {
+    setStoryMotifId(motifId)
+  }
+
+  const closeStoryBook = () => {
+    setStoryMotifId(null)
+  }
 
   useEffect(() => {
     const onPopState = () => {
@@ -58,7 +70,16 @@ export const RouterProvider = ({ children }) => {
   }
 
   return (
-    <RouterContext.Provider value={{ page, initialBatik, navigate }}>
+    <RouterContext.Provider
+      value={{
+        page,
+        initialBatik,
+        navigate,
+        storyMotifId,
+        openStoryBook,
+        closeStoryBook,
+      }}
+    >
       {children}
     </RouterContext.Provider>
   )

@@ -524,7 +524,7 @@ const MotifStoryModal = ({ motifId, onClose, onSelectMotif, onTryMotif }) => {
       className="book-modal-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label={`Buku dongeng cerita motif Batik ${displayMotif.name}`}
+      aria-label={`Buku filosofi motif Batik ${displayMotif.name}`}
       onClick={onClose}
       style={{
         opacity: entered ? 1 : 0,
@@ -616,7 +616,7 @@ const MotifStoryModal = ({ motifId, onClose, onSelectMotif, onTryMotif }) => {
                 <BrassCornerClasp position="br" />
                 <div className="fairytale-front-cover__frame">
                   <span className="font-handwriting text-[#e8cf9c] text-[24px] leading-none">
-                    Pustaka Dongeng Nusantara
+                    Pustaka Filosofi Nusantara
                   </span>
                   <div className="my-[14px] w-[54px] h-[54px] rounded-full border border-[#dcb66e]/60 flex items-center justify-center bg-[#10241c]/60">
                     <svg viewBox="0 0 32 32" className="w-[28px] h-[28px] text-[#f0cf8e]" fill="none">
@@ -676,7 +676,7 @@ const MotifStoryModal = ({ motifId, onClose, onSelectMotif, onTryMotif }) => {
                             Dari {displayMotif.origin}
                           </span>
                           <span className="font-playfair italic text-[#856e54] text-[12.5px] whitespace-nowrap shrink-0">
-                            Kisah {displayMotif.indexLabel} dari 04
+                            Kisah {displayMotif.indexLabel} dari {String(BATIK_CATALOG.length).padStart(2, '0')}
                           </span>
                         </div>
 
@@ -906,7 +906,7 @@ const MotifStoryModal = ({ motifId, onClose, onSelectMotif, onTryMotif }) => {
 
         {/* Petunjuk halus interaksi kertas di bawah buku */}
         <p className="hidden md:block mt-[22px] mb-0 font-handwriting text-[#f0e3ca]/85 text-[19px] tracking-[0.01em] select-none pointer-events-none">
-          Scroll perlahan atau klik nama motif di sudut halaman untuk membalik lembar dongeng
+          Scroll perlahan atau klik nama motif di sudut halaman untuk membalik lembar filosofi
         </p>
       </div>
     </div>

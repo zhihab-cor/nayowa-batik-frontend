@@ -13,7 +13,7 @@ import imgKamera from '../assets/figma/a954b4335078371f.svg'
 import imgMotifTerpilih from '../assets/figma/85d624e9e06eadb8.svg'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const MAX_SEND_WIDTH = 480
+const MAX_SEND_WIDTH = 560
 const JPEG_QUALITY = 0.68
 const FRAME_PACING_MS = 16
 const UI_TELEMETRY_MS = 500
@@ -639,7 +639,7 @@ const TryOnPage = () => {
               Pilih motif
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[12px] w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[12px] w-full">
               {TRYON_MOTIFS.map((motif) => {
                 const isSelected = motif.tryOnKey === selectedBatik
                 return (

@@ -12,7 +12,7 @@ const STEPS = [
   {
     num: '02',
     title: 'Pilih motif',
-    desc: 'Pilih salah satu dari empat motif batik Papua.',
+    desc: 'Pilih salah satu dari enam motif batik Papua.',
   },
   {
     num: '03',

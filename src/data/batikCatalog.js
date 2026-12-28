@@ -2,6 +2,8 @@ import imgCendrawasih from '../assets/figma/dd69b1349ca005fd.png'
 import imgTifaHonai from '../assets/figma/0be6a58f35c4c911.png'
 import imgAsmat from '../assets/figma/6d02c59fb20fca43.png'
 import imgKomoro from '../assets/figma/17d097c62046e614.png'
+import imgSentani from '../assets/figma/batik_sentani.jpg'
+import imgRajaAmpat from '../assets/figma/batik_raja_ampat.jpg'
 import imgPilihanCendrawasih2 from '../assets/figma/5661b0a45e69d897.png'
 
 export const BATIK_CATALOG = [
@@ -87,6 +89,48 @@ export const BATIK_CATALOG = [
     visualCharacter:
       'Susunan pola geometris rapat bernuansa oker, merah bata, dan hijau tua.',
     img: imgKomoro,
+    isAsmatCrop: false,
+  },
+  {
+    id: 'sentani',
+    tryOnKey: 'sentani',
+    indexLabel: '05',
+    name: 'Sentani',
+    shortName: 'Sentani',
+    origin: 'Danau Sentani · Jayapura',
+    inspiration: 'Lukisan kulit kayu Khombow',
+    tagline: 'Spiral air & lukisan Khombow',
+    homeDesc: 'Terinspirasi dari lukisan kulit kayu Khombow Sentani.',
+    collectionDesc: 'Pola spiral air, ikan, dan biawak khas lukisan kulit kayu Danau Sentani.',
+    demoTagline: 'Pola spiral air dan lukisan Khombow Sentani.',
+    story:
+      'Motif Sentani lahir dari tradisi melukis di atas kulit kayu khombow milik warga Kampung Asei di tengah Danau Sentani. Gambar ikan, biawak, matahari, dan pusaran air yang dulunya dibuat untuk upacara adat kini diterjemahkan ke atas kain batik.',
+    philosophy:
+      'Pusaran spiral air melambangkan sumber kehidupan yang terus mengalir di sekitar danau. Kehadiran ikan dan matahari mengingatkan warga untuk menjaga alam agar tetap memberi penghidupan bagi keluarga.',
+    visualCharacter:
+      'Pola spiral gelap, ikan danau, biawak, dan simbol matahari di atas warna krem kulit kayu, cokelat tanah, dan merah bata.',
+    img: imgSentani,
+    isAsmatCrop: false,
+  },
+  {
+    id: 'raja-ampat',
+    tryOnKey: 'raja_ampat',
+    indexLabel: '06',
+    name: 'Raja Ampat',
+    shortName: 'Raja Ampat',
+    origin: 'Kepulauan Raja Ampat · Papua Barat Daya',
+    inspiration: 'Pulau karst & kekayaan laut Papua',
+    tagline: 'Pulau karst & bahari Papua',
+    homeDesc: 'Mengangkat keindahan pulau karst dan laut Raja Ampat.',
+    collectionDesc: 'Gugusan pulau karst, penyu, dan gelombang laut khas pesisir Raja Ampat.',
+    demoTagline: 'Gugusan pulau karst dan laut Raja Ampat.',
+    story:
+      'Motif Raja Ampat membawa suasana pesisir barat Papua yang terkenal dengan gugusan pulau karst dan laut birunya. Di dalam kainnya tersusun ombak, penyu, terumbu karang, serta sulur tradisional Papua yang menyatu secara ritmis.',
+    philosophy:
+      'Motif ini terhubung dengan tradisi Sasi, yaitu kearifan lokal masyarakat pesisir Papua dalam menjaga waktu panen laut agar terumbu karang dan ikan tetap lestari untuk anak cucu.',
+    visualCharacter:
+      'Siluet pulau karst, penyu, dan ombak biru toska berpadu aksen emas dan karang di atas dasar biru laut gelap.',
+    img: imgRajaAmpat,
     isAsmatCrop: false,
   },
 ]
