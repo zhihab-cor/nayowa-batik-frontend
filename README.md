@@ -1,6 +1,6 @@
 # Nayowa Batik Papua — Frontend Website
 
-Antarmuka web interaktif **Nayowa Batik Papua** untuk pengenalan budaya & pariwisata Papua melalui cerita filosofi motif batik, buku dongeng interaktif 3D, katalog koleksi motif, serta fitur **Coba AR (*Real-Time Virtual Try-On*)** berbasis kamera.
+Antarmuka web interaktif **Nayowa Batik Papua** untuk pengenalan budaya & pariwisata Papua melalui cerita filosofi motif batik, buku interaktif **3D Filosofi Batik**, katalog koleksi 6 motif Papua, serta fitur **Coba AR (*Real-Time Virtual Try-On*)** berbasis kamera.
 
 ## Repositori Terkait (Sistem Lengkap)
 
@@ -15,8 +15,8 @@ Proyek **Nayowa Batik Papua** terdiri dari dua repositori publik yang saling ter
 ## Fitur Utama
 
 1. **Beranda & Filosofi Budaya Papua (`/`)** — Pengenalan cerita di balik motif batik Papua bersama maskot Nayowa serta pratinjau motif interaktif.
-2. **Buku Dongeng Motif 3D (*Baca Cerita*)** — Pop-up buku dongeng 3D beranimasi (mendukung *scroll* lembar kertas dan navigasi halaman) yang menyajikan kisah asal-usul motif di lembar kiri serta potongan kain berbingkai mading di lembar kanan.
-3. **Katalog Koleksi Batik Papua (`/batik-collection`)** — Arsip empat motif utama (*Cendrawasih*, *Tifa Honai*, *Asmat*, dan *Komoro*) yang terhubung langsung ke fitur AR.
+2. **3D Filosofi Batik** — Pop-up buku interaktif 3D beranimasi (mendukung *scroll* lembar kertas dan navigasi halaman) yang menyajikan kisah asal-usul dan filosofi motif di lembar kiri serta potongan kain berbingkai mading di lembar kanan.
+3. **Katalog Koleksi Batik Papua (`/batik-collection`)** — Arsip enam motif utama (*Cendrawasih*, *Tifa Honai*, *Asmat*, *Komoro*, *Sentani*, dan *Raja Ampat*) yang terhubung langsung ke fitur AR dan 3D Filosofi Batik.
 4. **Coba AR / *Real-Time Virtual Try-On* (`/try-on`)** — Mencoba motif batik Papua secara langsung melalui kamera perangkat (*WebRTC*) dengan pemetaan tubuh AI *DensePose*, pergantian motif instan, dan fitur **Unduh JPG**.
 
 ---
@@ -105,7 +105,7 @@ nayowa-batik-frontend/
     ├── router.jsx                  # Navigasi SPA (/, /batik-collection, /try-on)
     ├── index.css                   # Desain sistem, utilitas responsif, & animasi 3D
     ├── data/
-    │   └── batikCatalog.js         # Data katalog, cerita, & filosofi 4 motif Papua
+    │   └── batikCatalog.js         # Data katalog, cerita, & filosofi 6 motif Papua
     ├── pages/
     │   ├── HomePage.jsx            # Halaman utama (Beranda)
     │   ├── BatikCollectionPage.jsx # Halaman katalog koleksi batik
@@ -113,8 +113,8 @@ nayowa-batik-frontend/
     └── components/
         ├── Hero.jsx                # Bagian pembuka & maskot Nayowa
         ├── FilosofiSection.jsx     # Bagian edukasi filosofi Nayowa
-        ├── MotifSection.jsx        # Kartu 4 motif & pratinjau AR
-        ├── MotifStoryModal.jsx     # Buku dongeng interaktif 3D cerita motif
+        ├── MotifSection.jsx        # Kartu 6 motif & pratinjau AR
+        ├── MotifStoryModal.jsx     # Buku interaktif 3D Filosofi Batik
         ├── Navbar.jsx              # Navigasi utama (desktop & mobile)
         └── Footer.jsx              # Bagian kaki halaman
 ```
